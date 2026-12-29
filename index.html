@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinSight — AI Expense Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Header / Topbar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">FinSight</h1>
+          <p class="brand-subtitle">AI-Powered Personal Finance</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-ghost" id="btnExportJson" title="Export data ke file JSON">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+          <span>Export</span>
+        </button>
+
+        <label class="btn btn-ghost file-btn" title="Import data dari file JSON">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="17 8 12 3 7 8" />
+            <line x1="12" y1="3" x2="12" y2="15" />
+          </svg>
+          <span>Import</span>
+          <input type="file" id="inputImportJson" accept=".json,application/json" hidden />
+        </label>
+
+        <button type="button" class="btn btn-secondary" id="btnOpenSettings" title="Pengaturan Gemini API Key">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+          <span>API Key</span>
+          <span class="api-status-dot" id="apiStatusDot" title="Status API Key"></span>
+        </button>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- 1. Ringkasan Saldo -->
+      <section class="summary-grid" aria-label="Ringkasan Saldo">
+        <article class="summary-card balance-card">
+          <div class="card-header">
+            <span class="card-label">Saldo Bersih</span>
+            <span class="card-badge neutral" id="txCountBadge">0 transaksi</span>
+          </div>
+          <div class="card-value mono" id="netBalance">Rp 0</div>
+          <p class="card-hint">Total pemasukan dikurangi total pengeluaran</p>
+        </article>
+
+        <article class="summary-card income-card">
+          <div class="card-header">
+            <span class="card-label">Total Pemasukan</span>
+            <span class="card-icon income" aria-hidden="true">↗</span>
+          </div>
+          <div class="card-value mono text-income" id="totalIncome">Rp 0</div>
+          <p class="card-hint">Akumulasi dana masuk</p>
+        </article>
+
+        <article class="summary-card expense-card">
+          <div class="card-header">
+            <span class="card-label">Total Pengeluaran</span>
+            <span class="card-icon expense" aria-hidden="true">↘</span>
+          </div>
+          <div class="card-value mono text-expense" id="totalExpense">Rp 0</div>
+          <p class="card-hint">Akumulasi dana keluar</p>
+        </article>
+      </section>
+
+      <!-- 2. AI Quick Input & 3. Manual Input -->
+      <section class="input-section">
+        <div class="panel ai-panel">
+          <div class="panel-header">
+            <div class="panel-title-wrap">
+              <span class="ai-pill">✨ Gemini AI</span>
+              <h2>AI Quick Input</h2>
+            </div>
+            <label class="toggle-wrap" title="Jika aktif, hasil AI langsung disimpan tanpa pratinjau">
+              <input type="checkbox" id="toggleAutoSave" />
+              <span class="toggle-label">Auto-simpan</span>
+            </label>
+          </div>
+
+          <form id="aiForm" class="ai-form">
+            <div class="ai-input-group">
+              <input
+                type="text"
+                id="aiInputText"
+                class="ai-input"
+                placeholder='Contoh: "Beli kopi 25rb pakai GoPay" atau "Terima uang saku 500rb transfer BCA"'
+                autocomplete="off"
+                required
+              />
+              <button type="submit" class="btn btn-primary" id="btnAiParse">
+                <span class="btn-text">Proses AI</span>
+                <span class="spinner hidden" id="aiSpinner" aria-hidden="true"></span>
+              </button>
+            </div>
+            <div class="ai-examples">
+              <span>Coba:</span>
+              <button type="button" class="chip" data-example="Beli kopi 25rb pakai GoPay">Beli kopi 25rb pakai GoPay</button>
+              <button type="button" class="chip" data-example="Terima uang saku 500rb transfer BCA">Terima uang saku 500rb transfer BCA</button>
+              <button type="button" class="chip" data-example="Bayar listrik 185rb pakai QRIS">Bayar listrik 185rb pakai QRIS</button>
+            </div>
+          </form>
+
+          <!-- Pratinjau Hasil AI -->
+          <div id="aiPreviewCard" class="ai-preview hidden" aria-live="polite">
+            <div class="ai-preview-header">
+              <span class="preview-badge">Pratinjau Hasil AI — Periksa sebelum simpan</span>
+              <button type="button" class="btn-icon" id="btnCancelPreview" title="Batal">&times;</button>
+            </div>
+            <form id="aiConfirmForm" class="preview-grid">
+              <div class="field">
+                <label for="prevTanggal">Tanggal</label>
+                <input type="date" id="prevTanggal" required />
+              </div>
+              <div class="field">
+                <label for="prevTipe">Tipe</label>
+                <select id="prevTipe" required>
+                  <option value="pengeluaran">Pengeluaran</option>
+                  <option value="pemasukan">Pemasukan</option>
+                </select>
+              </div>
+              <div class="field field-wide">
+                <label for="prevDeskripsi">Deskripsi</label>
+                <input type="text" id="prevDeskripsi" required />
+              </div>
+              <div class="field">
+                <label for="prevNominal">Nominal (Rp)</label>
+                <input type="number" id="prevNominal" min="1" step="1" required />
+              </div>
+              <div class="field">
+                <label for="prevKategori">Kategori</label>
+                <select id="prevKategori" required>
+                  <option value="Makanan & Minuman">Makanan & Minuman</option>
+                  <option value="Transportasi">Transportasi</option>
+                  <option value="Kuliah/Pendidikan">Kuliah/Pendidikan</option>
+                  <option value="Hiburan">Hiburan</option>
+                  <option value="Utilitas">Utilitas</option>
+                  <option value="Pendapatan">Pendapatan</option>
+                  <option value="Lainnya">Lainnya</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="prevMetode">Metode Bayar</label>
+                <input type="text" id="prevMetode" placeholder="Tunai, GoPay, BCA..." required />
+              </div>
+              <div class="preview-actions">
+                <button type="submit" class="btn btn-success">Konfirmasi & Simpan</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- 3. Form Input Manual (Collapsible / Card) -->
+        <div class="panel manual-panel">
+          <div class="panel-header">
+            <h2>Input Manual</h2>
+            <button type="button" class="btn btn-ghost btn-sm" id="btnToggleManual" aria-expanded="true">
+              Sembunyikan
+            </button>
+          </div>
+
+          <form id="manualForm" class="manual-form">
+            <div class="manual-grid">
+              <div class="field">
+                <label for="manTanggal">Tanggal</label>
+                <input type="date" id="manTanggal" required />
+              </div>
+              <div class="field">
+                <label for="manTipe">Tipe</label>
+                <select id="manTipe" required>
+                  <option value="pengeluaran">Pengeluaran</option>
+                  <option value="pemasukan">Pemasukan</option>
+                </select>
+              </div>
+              <div class="field field-wide">
+                <label for="manDeskripsi">Deskripsi</label>
+                <input type="text" id="manDeskripsi" placeholder="Contoh: Makan siang warteg" required />
+              </div>
+              <div class="field">
+                <label for="manNominal">Nominal (Rp)</label>
+                <input type="number" id="manNominal" min="1" step="1" placeholder="25000" required />
+              </div>
+              <div class="field">
+                <label for="manKategori">Kategori</label>
+                <select id="manKategori" required>
+                  <option value="Makanan & Minuman">Makanan & Minuman</option>
+                  <option value="Transportasi">Transportasi</option>
+                  <option value="Kuliah/Pendidikan">Kuliah/Pendidikan</option>
+                  <option value="Hiburan">Hiburan</option>
+                  <option value="Utilitas">Utilitas</option>
+                  <option value="Pendapatan">Pendapatan</option>
+                  <option value="Lainnya">Lainnya</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="manMetode">Metode Bayar</label>
+                <input type="text" id="manMetode" placeholder="Tunai / QRIS / BCA" required />
+              </div>
+              <div class="manual-submit">
+                <button type="submit" class="btn btn-secondary">Tambah Transaksi</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- 5. Riwayat & Filter -->
+      <section class="panel history-panel" aria-label="Riwayat Transaksi">
+        <div class="history-header">
+          <div>
+            <h2>Riwayat Transaksi</h2>
+            <p class="panel-subtitle" id="filteredCountText">Menampilkan semua transaksi</p>
+          </div>
+
+          <div class="filter-bar">
+            <div class="search-box">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input type="search" id="searchInput" placeholder="Cari deskripsi atau metode..." />
+            </div>
+
+            <select id="filterKategori" aria-label="Filter Kategori">
+              <option value="all">Semua Kategori</option>
+              <option value="Makanan & Minuman">Makanan & Minuman</option>
+              <option value="Transportasi">Transportasi</option>
+              <option value="Kuliah/Pendidikan">Kuliah/Pendidikan</option>
+              <option value="Hiburan">Hiburan</option>
+              <option value="Utilitas">Utilitas</option>
+              <option value="Pendapatan">Pendapatan</option>
+              <option value="Lainnya">Lainnya</option>
+            </select>
+
+            <select id="filterTipe" aria-label="Filter Tipe">
+              <option value="all">Semua Tipe</option>
+              <option value="pemasukan">Pemasukan</option>
+              <option value="pengeluaran">Pengeluaran</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="tx-table">
+            <thead>
+              <tr>
+                <th>Tanggal</th>
+                <th>Deskripsi</th>
+                <th>Kategori</th>
+                <th>Metode</th>
+                <th class="text-right">Nominal</th>
+                <th class="text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="txTableBody">
+              <!-- Rendered by app.js -->
+            </tbody>
+          </table>
+          <div id="emptyState" class="empty-state hidden">
+            <p>Belum ada transaksi yang tercatat.</p>
+            <span>Gunakan AI Quick Input atau Form Manual di atas untuk mulai mencatat keuanganmu.</span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 4. Modal Pengaturan API Key -->
+  <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="settingsTitle">Pengaturan Gemini API</h3>
+        <button type="button" class="btn-icon" id="btnCloseSettings" aria-label="Tutup">&times;</button>
+      </div>
+      <form id="settingsForm" class="modal-body">
+        <p class="modal-desc">
+          API Key disimpan secara lokal hanya di <code>localStorage</code> browser Anda dan dikirim langsung ke Google Gemini API saat memproses AI Quick Input.
+        </p>
+
+        <div class="field">
+          <label for="inputApiKey">Gemini API Key</label>
+          <div class="password-wrap">
+            <input
+              type="password"
+              id="inputApiKey"
+              placeholder="AIzaSy..."
+              autocomplete="off"
+            />
+            <button type="button" class="btn btn-ghost btn-sm" id="btnToggleKeyVis">Lihat</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="selectGeminiModel">Model Gemini</label>
+          <select id="selectGeminiModel">
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Direkomendasikan)</option>
+            <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+          </select>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-danger-ghost" id="btnClearApiKey">Hapus Key</button>
+          <div class="modal-footer-right">
+            <button type="button" class="btn btn-ghost" id="btnCancelSettings">Batal</button>
+            <button type="submit" class="btn btn-primary">Simpan Pengaturan</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
