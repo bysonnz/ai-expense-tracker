@@ -1541,7 +1541,7 @@ Teks transaksi: "${userText}"`;
       total += tx.nominal;
     });
 
-    const palette = ['#38bdf8', '#f59e0b', '#a78bfa', '#ef4444', '#10b981', '#f472b6', '#94a3b8'];
+    const palette = ['#38bdf8', '#f59e0b', '#a78bfa', '#ef4444', '#22c55e', '#f472b6', '#94a3b8'];
     const entries = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
 
     const cx = width / 2;
@@ -1556,7 +1556,7 @@ Teks transaksi: "${userText}"`;
       ctx.fillStyle = 'rgba(30, 58, 95, 0.45)';
       ctx.fill();
 
-      ctx.fillStyle = '#7c93b0';
+      ctx.fillStyle = '#b8c7dc';
       ctx.font = '600 12px Inter, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
