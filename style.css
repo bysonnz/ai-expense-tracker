@@ -2118,6 +2118,197 @@ body {
 .toast.error { border-left-color: var(--expense); }
 @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 
+/* ==================== RECURRING TRANSACTIONS ==================== */
+.recurring-list {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.recurring-card {
+  background: rgba(7, 16, 32, 0.82);
+  border: 1px solid rgba(56, 189, 248, 0.24);
+  border-radius: var(--radius-md);
+  padding: 13px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: border-color 0.18s ease, opacity 0.18s ease, box-shadow 0.18s ease;
+}
+
+.recurring-card:hover {
+  border-color: rgba(56, 189, 248, 0.48);
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.12);
+}
+
+.recurring-card.is-paused {
+  opacity: 0.58;
+  border-style: dashed;
+}
+
+.recurring-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.recurring-title-wrap {
+  min-width: 0;
+  flex: 1;
+}
+
+.recurring-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.recurring-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.recurring-freq-pill {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.14);
+  color: var(--accent-lightning);
+  border: 1px solid rgba(56, 189, 248, 0.34);
+  text-transform: uppercase;
+}
+
+.recurring-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  background: rgba(56, 189, 248, 0.16);
+  color: var(--accent-lightning);
+  border: 1px solid rgba(56, 189, 248, 0.38);
+}
+
+.recurring-amount {
+  font-size: 0.98rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.recurring-card-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px solid rgba(56, 189, 248, 0.14);
+}
+
+.recurring-due {
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+}
+
+.recurring-due strong {
+  color: var(--accent-lightning);
+}
+
+.recurring-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.modal-card-wide {
+  max-width: 540px;
+}
+
+.recurring-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 11px;
+}
+
+.field-span-2 {
+  grid-column: span 2;
+}
+
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.shinobi-switch {
+  position: relative;
+  display: inline-block;
+  width: 42px;
+  height: 23px;
+  flex-shrink: 0;
+}
+
+.shinobi-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.shinobi-slider {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+  background: #1e293b;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  border-radius: 999px;
+  transition: all 0.2s ease;
+}
+
+.shinobi-slider::before {
+  content: '';
+  position: absolute;
+  height: 17px;
+  width: 17px;
+  left: 2px;
+  top: 2px;
+  border-radius: 50%;
+  background: #cbd5e1;
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.shinobi-switch input:checked + .shinobi-slider {
+  background: rgba(56, 189, 248, 0.28);
+  border-color: rgba(56, 189, 248, 0.8);
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.3);
+}
+
+.shinobi-switch input:checked + .shinobi-slider::before {
+  transform: translateX(19px);
+  background: #38bdf8;
+}
+
 /* ==================== RESPONSIVE BREAKPOINTS (MOBILE & TABLET <= 1024px) ==================== */
 @media (max-width: 1024px) {
   .command-frame {
@@ -2211,7 +2402,8 @@ body {
 
   .home-mid-grid,
   .home-bottom-grid,
-  .savings-grid {
+  .savings-grid,
+  .recurring-list {
     grid-template-columns: 1fr;
   }
 
@@ -2236,6 +2428,7 @@ body {
   .missions-grid-compact,
   .savings-form,
   .budget-inputs-grid,
+  .recurring-form-grid,
   .preview-grid,
   .manual-grid,
   .afford-grid,
@@ -2244,6 +2437,7 @@ body {
   }
 
   .field-wide,
+  .field-span-2,
   .preview-actions,
   .manual-submit,
   .afford-submit {

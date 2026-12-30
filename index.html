@@ -10,7 +10,7 @@
     href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="style.css?v=5" />
+  <link rel="stylesheet" href="style.css?v=6" />
 </head>
 <body>
   <!-- Subtle Background Kunai/Shuriken & Lightning Atmosphere -->
@@ -468,6 +468,23 @@
               </div>
             </article>
 
+            <!-- Transaksi Berulang (Recurring Transactions) -->
+            <article class="panel recurring-panel chidori-corner">
+              <div class="panel-header">
+                <div class="panel-title-wrap">
+                  <span class="ai-pill">🔁 Otomatis</span>
+                  <div>
+                    <h2 class="section-headline">TRANSAKSI BERULANG</h2>
+                    <p class="panel-subtitle">Pemasukan &amp; pengeluaran rutin dicatat otomatis tanpa dobel saat jatuh tempo</p>
+                  </div>
+                </div>
+                <button type="button" class="btn btn-cta-cyan btn-sm" id="btnAddRecurring">
+                  + Tambah Rutin
+                </button>
+              </div>
+              <div id="recurringList" class="recurring-list"></div>
+            </article>
+
             <!-- Analisis Pengeluaran AI (Bulan Ini) -->
             <article class="panel analysis-panel">
               <div class="panel-header">
@@ -729,6 +746,92 @@
     </div>
   </div>
 
+  <!-- Modal Tambah / Edit Transaksi Berulang -->
+  <div id="recurringModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="recurringModalTitle">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-header">
+        <h3 id="recurringModalTitle">Tambah Transaksi Berulang</h3>
+        <button type="button" class="btn-icon" id="btnCloseRecurringModal" aria-label="Tutup">&times;</button>
+      </div>
+      <form id="recurringForm" class="modal-body">
+        <input type="hidden" id="recEditId" value="" />
+
+        <div class="recurring-form-grid">
+          <div class="field field-span-2">
+            <label for="recDeskripsi">Deskripsi</label>
+            <input type="text" id="recDeskripsi" placeholder="Contoh: Uang Saku, Langganan Spotify, Kuota Internet" required />
+          </div>
+
+          <div class="field">
+            <label for="recTipe">Tipe</label>
+            <select id="recTipe" required>
+              <option value="pengeluaran">Pengeluaran</option>
+              <option value="pemasukan">Pemasukan</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="recNominal">Nominal (Rp)</label>
+            <input type="number" id="recNominal" min="1" step="1" placeholder="50000" required />
+          </div>
+
+          <div class="field">
+            <label for="recKategori">Kategori</label>
+            <select id="recKategori" required>
+              <option value="Makanan & Minuman">Makanan &amp; Minuman</option>
+              <option value="Transportasi">Transportasi</option>
+              <option value="Kuliah/Pendidikan">Kuliah/Pendidikan</option>
+              <option value="Hiburan">Hiburan</option>
+              <option value="Utilitas">Utilitas</option>
+              <option value="Pendapatan">Pendapatan</option>
+              <option value="Lainnya">Lainnya</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="recMetode">Metode Bayar</label>
+            <input type="text" id="recMetode" placeholder="Transfer BCA / GoPay / Tunai" required />
+          </div>
+
+          <div class="field">
+            <label for="recFrekuensi">Frekuensi</label>
+            <select id="recFrekuensi" required>
+              <option value="bulanan">Bulanan</option>
+              <option value="mingguan">Mingguan</option>
+              <option value="harian">Harian</option>
+            </select>
+          </div>
+
+          <div class="field" id="recDayOfMonthWrap">
+            <label for="recDayOfMonth">Tanggal Tiap Bulan</label>
+            <select id="recDayOfMonth"></select>
+          </div>
+
+          <div class="field field-span-2">
+            <label for="recNextDue">Tanggal Mulai / Jatuh Tempo Berikutnya</label>
+            <input type="date" id="recNextDue" required />
+          </div>
+        </div>
+
+        <label class="switch-row" for="recActive">
+          <span>Status Template: <strong id="recActiveLabel">Aktif</strong></span>
+          <span class="shinobi-switch">
+            <input type="checkbox" id="recActive" checked />
+            <span class="shinobi-slider"></span>
+          </span>
+        </label>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-danger-ghost hidden" id="btnDeleteRecurringModal">Hapus</button>
+          <div class="modal-footer-right">
+            <button type="button" class="btn btn-ghost" id="btnCancelRecurringModal">Batal</button>
+            <button type="submit" class="btn btn-primary">Simpan Rutin</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Overlay Animasi RANK UP! -->
   <div id="rankUpOverlay" class="rankup-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="rankUpHeading">
     <div class="chidori-screen-vignette" aria-hidden="true"></div>
@@ -780,6 +883,6 @@
   <!-- Toast Notification -->
   <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
-  <script src="app.js?v=5"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>

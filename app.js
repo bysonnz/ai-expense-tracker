@@ -10,6 +10,7 @@
     MISSION_CLAIMS: 'finsight_mission_claims',
     SAVINGS_MISSIONS: 'finsight_savings_missions',
     LAST_RANK: 'finsight_last_rank',
+    RECURRING: 'recurring_transactions',
   };
 
   const EXPENSE_CATEGORIES = [
@@ -38,6 +39,7 @@
   let budgets = loadJsonStorage(STORAGE_KEYS.BUDGETS, {});
   let missionClaims = loadJsonStorage(STORAGE_KEYS.MISSION_CLAIMS, {});
   let savingsMissions = loadJsonStorage(STORAGE_KEYS.SAVINGS_MISSIONS, []);
+  let recurringTransactions = loadRecurringTransactions();
   let lastAddedId = null;
   let currentPage = 'home';
   let currentChartMode = 'area';
@@ -99,6 +101,27 @@
     savingsTitle: document.getElementById('savingsTitle'),
     savingsTarget: document.getElementById('savingsTarget'),
     savingsList: document.getElementById('savingsList'),
+
+    recurringList: document.getElementById('recurringList'),
+    btnAddRecurring: document.getElementById('btnAddRecurring'),
+    recurringModal: document.getElementById('recurringModal'),
+    recurringModalTitle: document.getElementById('recurringModalTitle'),
+    btnCloseRecurringModal: document.getElementById('btnCloseRecurringModal'),
+    btnCancelRecurringModal: document.getElementById('btnCancelRecurringModal'),
+    btnDeleteRecurringModal: document.getElementById('btnDeleteRecurringModal'),
+    recurringForm: document.getElementById('recurringForm'),
+    recEditId: document.getElementById('recEditId'),
+    recDeskripsi: document.getElementById('recDeskripsi'),
+    recTipe: document.getElementById('recTipe'),
+    recNominal: document.getElementById('recNominal'),
+    recKategori: document.getElementById('recKategori'),
+    recMetode: document.getElementById('recMetode'),
+    recFrekuensi: document.getElementById('recFrekuensi'),
+    recDayOfMonthWrap: document.getElementById('recDayOfMonthWrap'),
+    recDayOfMonth: document.getElementById('recDayOfMonth'),
+    recNextDue: document.getElementById('recNextDue'),
+    recActive: document.getElementById('recActive'),
+    recActiveLabel: document.getElementById('recActiveLabel'),
 
     rankUpOverlay: document.getElementById('rankUpOverlay'),
     rankUpOldBadge: document.getElementById('rankUpOldBadge'),
@@ -185,10 +208,15 @@
   function init() {
     el.manTanggal.value = getTodayISO();
     el.toggleAutoSave.checked = localStorage.getItem(STORAGE_KEYS.AUTO_SAVE) === 'true';
+    populateDayOfMonthOptions();
     updateApiStatusIndicator();
     bindEvents();
+    const autoLoggedCount = processDueRecurringTransactions();
     renderAll();
     rankReadyForAnimation = true;
+    if (autoLoggedCount > 0) {
+      showToast(`${autoLoggedCount} transaksi rutin otomatis dicatat!`, 'success');
+    }
   }
 
   function bindEvents() {
@@ -238,6 +266,28 @@
     // Savings Missions
     el.savingsForm.addEventListener('submit', handleAddSavingsMission);
     el.savingsList.addEventListener('click', handleSavingsListClick);
+
+    // Recurring Transactions
+    el.btnAddRecurring.addEventListener('click', () => openRecurringModal(null));
+    el.btnCloseRecurringModal.addEventListener('click', closeRecurringModal);
+    el.btnCancelRecurringModal.addEventListener('click', closeRecurringModal);
+    el.recurringModal.addEventListener('click', (e) => {
+      if (e.target === el.recurringModal) closeRecurringModal();
+    });
+    el.recFrekuensi.addEventListener('change', toggleRecurringDayField);
+    el.recActive.addEventListener('change', () => {
+      el.recActiveLabel.textContent = el.recActive.checked ? 'Aktif' : 'Nonaktif';
+    });
+    el.recurringForm.addEventListener('submit', handleSaveRecurring);
+    el.btnDeleteRecurringModal.addEventListener('click', () => {
+      const id = el.recEditId.value;
+      if (id && confirm('Hapus template transaksi berulang ini?')) {
+        deleteRecurringTemplate(id);
+        closeRecurringModal();
+      }
+    });
+    el.recurringList.addEventListener('click', handleRecurringListClick);
+    el.recurringList.addEventListener('change', handleRecurringListToggle);
 
     // Rank Up Close
     el.btnCloseRankUp.addEventListener('click', closeRankUpOverlay);
@@ -392,6 +442,15 @@
     showToast('Transaksi dihapus.', 'info');
   }
 
+  function loadRecurringTransactions() {
+    const parsed = loadJsonStorage(STORAGE_KEYS.RECURRING, []);
+    return Array.isArray(parsed) ? parsed : [];
+  }
+
+  function saveRecurringTransactions() {
+    saveJsonStorage(STORAGE_KEYS.RECURRING, recurringTransactions);
+  }
+
   function normalizeTransaction(raw, legacyIndex = null) {
     const rawType = String(raw.tipe || raw.jenis || '').trim().toLowerCase();
     const tipe = rawType === 'pemasukan' ? 'pemasukan' : 'pengeluaran';
@@ -411,7 +470,7 @@
       raw.createdAt ||
       (legacyIndex !== null ? new Date(`${tanggal}T00:00:00`).getTime() + legacyIndex : Date.now());
 
-    return {
+    const tx = {
       id,
       tanggal,
       deskripsi,
@@ -421,6 +480,10 @@
       metode_bayar,
       createdAt,
     };
+
+    if (raw.isRecurring) tx.isRecurring = true;
+    if (raw.recurringId) tx.recurringId = String(raw.recurringId);
+    return tx;
   }
 
   function mapLegacyCategory(rawCategory, tipe) {
@@ -637,16 +700,17 @@ Teks transaksi: "${userText}"`;
 
   // --- Export & Import JSON ---
   function handleExportJson() {
-    if (transactions.length === 0) {
+    if (transactions.length === 0 && recurringTransactions.length === 0) {
       showToast('Belum ada data transaksi untuk di-export.', 'error');
       return;
     }
 
     const payload = {
       app: 'FinSight Expense Tracker',
-      version: 1,
+      version: 2,
       exportedAt: new Date().toISOString(),
       transactions,
+      recurring_transactions: recurringTransactions,
     };
 
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -658,7 +722,10 @@ Teks transaksi: "${userText}"`;
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    showToast(`Berhasil export ${transactions.length} transaksi.`, 'success');
+    showToast(
+      `Berhasil export ${transactions.length} transaksi & ${recurringTransactions.length} template rutin.`,
+      'success'
+    );
   }
 
   function extractImportedTransactions(parsed) {
@@ -703,8 +770,27 @@ Teks transaksi: "${userText}"`;
         });
 
         saveTransactions();
+
+        let addedRec = 0;
+        if (Array.isArray(parsed?.recurring_transactions)) {
+          const existingRecIds = new Set(recurringTransactions.map((r) => r.id));
+          parsed.recurring_transactions.forEach((rec) => {
+            if (!rec || typeof rec !== 'object') return;
+            const normRec = normalizeRecurringTemplate(rec);
+            if (!existingRecIds.has(normRec.id)) {
+              recurringTransactions.push(normRec);
+              existingRecIds.add(normRec.id);
+              addedRec++;
+            }
+          });
+          saveRecurringTransactions();
+        }
+
+        const autoLogged = processDueRecurringTransactions();
         renderAll();
-        showToast(`Import selesai: ${added} transaksi baru ditambahkan.`, 'success');
+        const extraMsg = addedRec > 0 ? `, ${addedRec} rutin` : '';
+        const autoMsg = autoLogged > 0 ? ` (${autoLogged} otomatis dicatat)` : '';
+        showToast(`Import selesai: ${added} transaksi baru${extraMsg}${autoMsg}.`, 'success');
       } catch (err) {
         showToast(`Gagal import JSON: ${err.message}`, 'error');
       } finally {
@@ -844,6 +930,7 @@ Teks transaksi: "${userText}"`;
     renderShinobiRank();
     renderSummary();
     renderBudgetHpBars();
+    renderRecurringTransactions();
     renderMissions();
     renderSavingsMissions();
     renderHomeRecentTransactions();
@@ -987,6 +1074,329 @@ Teks transaksi: "${userText}"`;
 
   function closeRankUpOverlay() {
     el.rankUpOverlay.classList.add('hidden');
+  }
+
+  // --- Transaksi Berulang (Recurring Transactions) ---
+  function populateDayOfMonthOptions() {
+    if (!el.recDayOfMonth) return;
+    const opts = [];
+    for (let d = 1; d <= 28; d++) {
+      opts.push(`<option value="${d}">Tanggal ${d}</option>`);
+    }
+    opts.push('<option value="last">Akhir Bulan (28/30/31)</option>');
+    el.recDayOfMonth.innerHTML = opts.join('');
+  }
+
+  function normalizeRecurringTemplate(raw) {
+    const tipe = String(raw.tipe || '').toLowerCase() === 'pemasukan' ? 'pemasukan' : 'pengeluaran';
+    const nominal = Math.max(1, Math.round(Number(raw.nominal) || 0));
+    const deskripsi = String(raw.deskripsi || 'Transaksi Rutin').trim() || 'Transaksi Rutin';
+    const metode_bayar = String(raw.metode_bayar || 'Tunai').trim() || 'Tunai';
+    const kategori = mapLegacyCategory(String(raw.kategori || '').trim(), tipe);
+
+    const rawFreq = String(raw.frekuensi || 'bulanan').toLowerCase();
+    const frekuensi = ['bulanan', 'mingguan', 'harian'].includes(rawFreq) ? rawFreq : 'bulanan';
+
+    const nextDueDate = isValidDateISO(raw.nextDueDate) ? raw.nextDueDate : getTodayISO();
+    const dayOfMonth =
+      raw.dayOfMonth === 'last'
+        ? 'last'
+        : String(Math.min(28, Math.max(1, Number(raw.dayOfMonth) || Number(nextDueDate.slice(8, 10)) || 1)));
+
+    return {
+      id: raw.id || generateId(),
+      deskripsi,
+      nominal,
+      tipe,
+      kategori,
+      metode_bayar,
+      frekuensi,
+      dayOfMonth,
+      nextDueDate,
+      active: raw.active !== false,
+    };
+  }
+
+  function getLastDayOfMonth(year, monthIndex0) {
+    return new Date(year, monthIndex0 + 1, 0).getDate();
+  }
+
+  function formatISODateParts(year, monthIndex0, day) {
+    const m = String(monthIndex0 + 1).padStart(2, '0');
+    const d = String(day).padStart(2, '0');
+    return `${year}-${m}-${d}`;
+  }
+
+  function advanceRecurringDueDate(isoDate, frekuensi, dayOfMonth) {
+    if (frekuensi === 'harian') return shiftISODate(isoDate, 1);
+    if (frekuensi === 'mingguan') return shiftISODate(isoDate, 7);
+
+    // bulanan
+    const [y, m] = isoDate.split('-').map(Number);
+    const nextMonthDate = new Date(y, m, 1); // m is 1-indexed so Date(y, m, 1) = next month
+    const ny = nextMonthDate.getFullYear();
+    const nm0 = nextMonthDate.getMonth();
+    const maxDay = getLastDayOfMonth(ny, nm0);
+    const targetDay = dayOfMonth === 'last' ? maxDay : Math.min(maxDay, Math.max(1, Number(dayOfMonth) || 1));
+    return formatISODateParts(ny, nm0, targetDay);
+  }
+
+  function processDueRecurringTransactions() {
+    if (!Array.isArray(recurringTransactions) || recurringTransactions.length === 0) return 0;
+
+    const today = getTodayISO();
+    const existingIds = new Set(transactions.map((t) => t.id));
+    let loggedCount = 0;
+    let mutatedTemplates = false;
+
+    recurringTransactions.forEach((tpl) => {
+      if (!tpl || !tpl.active) return;
+      if (!isValidDateISO(tpl.nextDueDate)) return;
+
+      let safety = 0;
+      while (tpl.nextDueDate <= today && safety < 24) {
+        const dueDate = tpl.nextDueDate;
+        const detId = `rec_${tpl.id}_${dueDate}`;
+
+        if (!existingIds.has(detId)) {
+          const tx = normalizeTransaction({
+            id: detId,
+            tanggal: dueDate,
+            deskripsi: tpl.deskripsi,
+            nominal: tpl.nominal,
+            tipe: tpl.tipe,
+            kategori: tpl.kategori,
+            metode_bayar: tpl.metode_bayar,
+            isRecurring: true,
+            recurringId: tpl.id,
+            createdAt: new Date(`${dueDate}T08:00:00`).getTime(),
+          });
+          transactions.unshift(tx);
+          existingIds.add(detId);
+          loggedCount++;
+        }
+
+        tpl.nextDueDate = advanceRecurringDueDate(dueDate, tpl.frekuensi, tpl.dayOfMonth);
+        mutatedTemplates = true;
+        safety++;
+      }
+    });
+
+    if (loggedCount > 0) saveTransactions();
+    if (mutatedTemplates) saveRecurringTransactions();
+    return loggedCount;
+  }
+
+  function toggleRecurringDayField() {
+    const isMonthly = el.recFrekuensi.value === 'bulanan';
+    el.recDayOfMonthWrap.classList.toggle('hidden', !isMonthly);
+  }
+
+  function openRecurringModal(template = null) {
+    if (template) {
+      el.recurringModalTitle.textContent = 'Edit Transaksi Berulang';
+      el.recEditId.value = template.id;
+      el.recDeskripsi.value = template.deskripsi;
+      el.recTipe.value = template.tipe;
+      el.recNominal.value = template.nominal;
+      el.recKategori.value = template.kategori;
+      el.recMetode.value = template.metode_bayar;
+      el.recFrekuensi.value = template.frekuensi;
+      el.recDayOfMonth.value = template.dayOfMonth || '1';
+      el.recNextDue.value = template.nextDueDate;
+      el.recActive.checked = template.active !== false;
+      el.btnDeleteRecurringModal.classList.remove('hidden');
+    } else {
+      el.recurringModalTitle.textContent = 'Tambah Transaksi Berulang';
+      const today = getTodayISO();
+      const todayDay = Math.min(28, Number(today.slice(8, 10)) || 1);
+      el.recEditId.value = '';
+      el.recDeskripsi.value = '';
+      el.recTipe.value = 'pengeluaran';
+      el.recNominal.value = '';
+      el.recKategori.value = 'Utilitas';
+      el.recMetode.value = '';
+      el.recFrekuensi.value = 'bulanan';
+      el.recDayOfMonth.value = String(todayDay);
+      el.recNextDue.value = today;
+      el.recActive.checked = true;
+      el.btnDeleteRecurringModal.classList.add('hidden');
+    }
+
+    el.recActiveLabel.textContent = el.recActive.checked ? 'Aktif' : 'Nonaktif';
+    toggleRecurringDayField();
+    el.recurringModal.classList.remove('hidden');
+    el.recDeskripsi.focus();
+  }
+
+  function closeRecurringModal() {
+    el.recurringModal.classList.add('hidden');
+  }
+
+  function handleSaveRecurring(e) {
+    e.preventDefault();
+    const editId = el.recEditId.value;
+    const payload = normalizeRecurringTemplate({
+      id: editId || generateId(),
+      deskripsi: el.recDeskripsi.value,
+      tipe: el.recTipe.value,
+      nominal: el.recNominal.value,
+      kategori: el.recKategori.value,
+      metode_bayar: el.recMetode.value,
+      frekuensi: el.recFrekuensi.value,
+      dayOfMonth: el.recDayOfMonth.value,
+      nextDueDate: el.recNextDue.value,
+      active: el.recActive.checked,
+    });
+
+    if (editId) {
+      const idx = recurringTransactions.findIndex((r) => r.id === editId);
+      if (idx !== -1) recurringTransactions[idx] = payload;
+      showToast(`Template "${payload.deskripsi}" diperbarui.`, 'success');
+    } else {
+      recurringTransactions.unshift(payload);
+      showToast(`Template rutin "${payload.deskripsi}" ditambahkan!`, 'success');
+    }
+
+    saveRecurringTransactions();
+    closeRecurringModal();
+    const autoCount = processDueRecurringTransactions();
+    renderAll();
+    if (autoCount > 0) {
+      showToast(`${autoCount} transaksi rutin otomatis dicatat!`, 'success');
+    }
+  }
+
+  function deleteRecurringTemplate(id) {
+    recurringTransactions = recurringTransactions.filter((r) => r.id !== id);
+    saveRecurringTransactions();
+    renderRecurringTransactions();
+    showToast('Template transaksi berulang dihapus.', 'info');
+  }
+
+  function handleRecurringListClick(e) {
+    const logNowBtn = e.target.closest('.btn-rec-now');
+    if (logNowBtn) {
+      const tpl = recurringTransactions.find((r) => r.id === logNowBtn.dataset.id);
+      if (!tpl) return;
+      const today = getTodayISO();
+      const detId = `rec_${tpl.id}_${tpl.nextDueDate}`;
+      const txId = transactions.some((t) => t.id === detId) ? generateId() : detId;
+
+      addTransaction({
+        id: txId,
+        tanggal: today,
+        deskripsi: tpl.deskripsi,
+        nominal: tpl.nominal,
+        tipe: tpl.tipe,
+        kategori: tpl.kategori,
+        metode_bayar: tpl.metode_bayar,
+        isRecurring: true,
+        recurringId: tpl.id,
+      });
+
+      tpl.nextDueDate = advanceRecurringDueDate(tpl.nextDueDate, tpl.frekuensi, tpl.dayOfMonth);
+      saveRecurringTransactions();
+      renderRecurringTransactions();
+      return;
+    }
+
+    const editBtn = e.target.closest('.btn-rec-edit');
+    if (editBtn) {
+      const tpl = recurringTransactions.find((r) => r.id === editBtn.dataset.id);
+      if (tpl) openRecurringModal(tpl);
+      return;
+    }
+
+    const delBtn = e.target.closest('.btn-rec-del');
+    if (delBtn) {
+      const id = delBtn.dataset.id;
+      if (id && confirm('Hapus template transaksi berulang ini?')) {
+        deleteRecurringTemplate(id);
+      }
+    }
+  }
+
+  function handleRecurringListToggle(e) {
+    const toggle = e.target.closest('.rec-toggle-active');
+    if (!toggle) return;
+    const tpl = recurringTransactions.find((r) => r.id === toggle.dataset.id);
+    if (!tpl) return;
+    tpl.active = toggle.checked;
+    saveRecurringTransactions();
+    renderRecurringTransactions();
+    showToast(
+      `Template "${tpl.deskripsi}" ${tpl.active ? 'diaktifkan' : 'dinonaktifkan'}.`,
+      'info'
+    );
+  }
+
+  function renderRecurringTransactions() {
+    if (!el.recurringList) return;
+    if (!Array.isArray(recurringTransactions) || recurringTransactions.length === 0) {
+      el.recurringList.innerHTML = `
+        <div class="empty-state" style="grid-column: 1 / -1; padding: 18px 10px;">
+          <p>Belum ada transaksi berulang.</p>
+          <span>Klik "+ Tambah Rutin" untuk mengotomatiskan uang saku, langganan, atau tagihan bulanan.</span>
+        </div>
+      `;
+      return;
+    }
+
+    const freqLabels = {
+      bulanan: 'Bulanan',
+      mingguan: 'Mingguan',
+      harian: 'Harian',
+    };
+
+    el.recurringList.innerHTML = recurringTransactions
+      .map((tpl) => {
+        const isIncome = tpl.tipe === 'pemasukan';
+        const sign = isIncome ? '+' : '-';
+        const amtCls = isIncome ? 'text-income' : 'text-expense';
+        const pausedCls = tpl.active ? '' : ' is-paused';
+        const freqText =
+          tpl.frekuensi === 'bulanan'
+            ? `${freqLabels.bulanan} (${tpl.dayOfMonth === 'last' ? 'Akhir bln' : `Tgl ${tpl.dayOfMonth}`})`
+            : freqLabels[tpl.frekuensi] || 'Bulanan';
+
+        return `
+          <div class="recurring-card${pausedCls}">
+            <div class="recurring-card-top">
+              <div class="recurring-title-wrap">
+                <div class="recurring-title">
+                  <span>${escapeHtml(tpl.deskripsi)}</span>
+                  <span class="recurring-freq-pill">🔁 ${escapeHtml(freqText)}</span>
+                </div>
+                <div class="recurring-meta">
+                  <span>${escapeHtml(tpl.kategori)}</span>
+                  <span class="tx-method-chip">${escapeHtml(tpl.metode_bayar)}</span>
+                </div>
+              </div>
+              <div class="recurring-amount mono ${amtCls}">${sign} ${escapeHtml(formatRupiah(tpl.nominal))}</div>
+            </div>
+
+            <div class="recurring-card-bottom">
+              <span class="recurring-due mono">Berikutnya: <strong>${escapeHtml(formatDateID(tpl.nextDueDate))}</strong></span>
+              <div class="recurring-actions">
+                <label class="shinobi-switch" title="${tpl.active ? 'Aktif — klik untuk nonaktifkan' : 'Nonaktif — klik untuk aktifkan'}">
+                  <input type="checkbox" class="rec-toggle-active" data-id="${escapeHtml(tpl.id)}" ${tpl.active ? 'checked' : ''} />
+                  <span class="shinobi-slider"></span>
+                </label>
+                <button type="button" class="btn btn-secondary btn-sm btn-rec-now" data-id="${escapeHtml(tpl.id)}">Catat Sekarang</button>
+                <button type="button" class="btn btn-ghost btn-sm btn-rec-edit" data-id="${escapeHtml(tpl.id)}">Edit</button>
+                <button type="button" class="btn-delete btn-rec-del" data-id="${escapeHtml(tpl.id)}" title="Hapus">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="3 6 5 6 21 6" />
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
   }
 
   // --- Budget HP Bars ---
@@ -1502,13 +1912,16 @@ Teks transaksi: "${userText}"`;
     const amountClass = isIncome ? 'text-income' : 'text-expense';
     const visual = getCategoryVisual(tx.kategori);
     const highlightClass = tx.id === lastAddedId ? ' tx-new-highlight' : '';
+    const recurringBadge = tx.isRecurring
+      ? '<span class="recurring-badge">🔁 Rutin</span>'
+      : '';
 
     return `
       <article class="tx-card${highlightClass}">
         <div class="tx-card-left">
           <div class="tx-cat-icon ${visual.cls}" aria-hidden="true">${visual.icon}</div>
           <div class="tx-info">
-            <div class="tx-desc">${escapeHtml(tx.deskripsi)}</div>
+            <div class="tx-desc">${escapeHtml(tx.deskripsi)} ${recurringBadge}</div>
             <div class="tx-meta">
               <span>${escapeHtml(tx.kategori)}</span>
               <span class="tx-method-chip">${escapeHtml(tx.metode_bayar)}</span>
@@ -1555,10 +1968,11 @@ Teks transaksi: "${userText}"`;
         const sign = isIncome ? '+' : '-';
         const amountClass = isIncome ? 'text-income' : 'text-expense';
         const visual = getCategoryVisual(tx.kategori);
+        const rutinMark = tx.isRecurring ? ' <span class="recurring-badge">🔁 Rutin</span>' : '';
         return `
           <div class="recent-tx-row">
             <div class="recent-tx-icon ${visual.cls}" aria-hidden="true">${visual.icon}</div>
-            <div class="recent-tx-name" title="${escapeHtml(tx.deskripsi)}">${escapeHtml(tx.deskripsi)}</div>
+            <div class="recent-tx-name" title="${escapeHtml(tx.deskripsi)}">${escapeHtml(tx.deskripsi)}${rutinMark}</div>
             <div class="recent-tx-date mono">${escapeHtml(formatDateID(tx.tanggal))}</div>
             <div class="recent-tx-amt mono ${amountClass}">${sign} ${escapeHtml(formatRupiah(tx.nominal))}</div>
           </div>
