@@ -3,404 +3,597 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FinSight — AI Expense Tracker</title>
+  <title>Shinobi Finance — Kakashi AI Expense Tracker</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="app-shell">
-    <!-- Header / Topbar -->
-    <header class="topbar">
-      <div class="brand">
-        <div class="brand-logo" aria-hidden="true">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-          </svg>
-        </div>
-        <div>
-          <h1 class="brand-title">FinSight</h1>
-          <p class="brand-subtitle">AI-Powered Personal Finance</p>
-        </div>
-      </div>
-
-      <div class="topbar-actions">
-        <button type="button" class="btn btn-ghost" id="btnExportJson" title="Export data ke file JSON">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-            <polyline points="7 10 12 15 17 10" />
-            <line x1="12" y1="15" x2="12" y2="3" />
-          </svg>
-          <span>Export</span>
-        </button>
-
-        <label class="btn btn-ghost file-btn" title="Import data dari file JSON">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-            <polyline points="17 8 12 3 7 8" />
-            <line x1="12" y1="3" x2="12" y2="15" />
-          </svg>
-          <span>Import</span>
-          <input type="file" id="inputImportJson" accept=".json,application/json" hidden />
-        </label>
-
-        <button type="button" class="btn btn-secondary" id="btnOpenSettings" title="Pengaturan Gemini API Key">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="3" />
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
-          </svg>
-          <span>API Key</span>
-          <span class="api-status-dot" id="apiStatusDot" title="Status API Key"></span>
-        </button>
-      </div>
-    </header>
-
-    <main class="main-content">
-      <!-- 1. Ringkasan Saldo -->
-      <section class="summary-grid" aria-label="Ringkasan Saldo">
-        <article class="summary-card balance-card">
-          <div class="card-header">
-            <span class="card-label">Saldo Bersih</span>
-            <span class="card-badge neutral" id="txCountBadge">0 transaksi</span>
-          </div>
-          <div class="card-value mono" id="netBalance">Rp 0</div>
-          <p class="card-hint">Total pemasukan dikurangi total pengeluaran</p>
-        </article>
-
-        <article class="summary-card income-card">
-          <div class="card-header">
-            <span class="card-label">Total Pemasukan</span>
-            <span class="card-icon income" aria-hidden="true">↗</span>
-          </div>
-          <div class="card-value mono text-income" id="totalIncome">Rp 0</div>
-          <p class="card-hint">Akumulasi dana masuk</p>
-        </article>
-
-        <article class="summary-card expense-card">
-          <div class="card-header">
-            <span class="card-label">Total Pengeluaran</span>
-            <span class="card-icon expense" aria-hidden="true">↘</span>
-          </div>
-          <div class="card-value mono text-expense" id="totalExpense">Rp 0</div>
-          <p class="card-hint">Akumulasi dana keluar</p>
-        </article>
-      </section>
-
-      <!-- 2. AI Quick Input & 3. Manual Input -->
-      <section class="input-section">
-        <div class="panel ai-panel">
-          <div class="panel-header">
-            <div class="panel-title-wrap">
-              <span class="ai-pill">✨ Gemini AI</span>
-              <h2>AI Quick Input</h2>
-            </div>
-            <label class="toggle-wrap" title="Jika aktif, hasil AI langsung disimpan tanpa pratinjau">
-              <input type="checkbox" id="toggleAutoSave" />
-              <span class="toggle-label">Auto-simpan</span>
-            </label>
-          </div>
-
-          <form id="aiForm" class="ai-form">
-            <div class="ai-input-group">
-              <input
-                type="text"
-                id="aiInputText"
-                class="ai-input"
-                placeholder='Contoh: "Beli kopi 25rb pakai GoPay" atau "Terima uang saku 500rb transfer BCA"'
-                autocomplete="off"
-                required
-              />
-              <button type="submit" class="btn btn-primary" id="btnAiParse">
-                <span class="btn-text">Proses AI</span>
-                <span class="spinner hidden" id="aiSpinner" aria-hidden="true"></span>
-              </button>
-            </div>
-            <div class="ai-examples">
-              <span>Coba:</span>
-              <button type="button" class="chip" data-example="Beli kopi 25rb pakai GoPay">Beli kopi 25rb pakai GoPay</button>
-              <button type="button" class="chip" data-example="Terima uang saku 500rb transfer BCA">Terima uang saku 500rb transfer BCA</button>
-              <button type="button" class="chip" data-example="Bayar listrik 185rb pakai QRIS">Bayar listrik 185rb pakai QRIS</button>
-            </div>
-          </form>
-
-          <!-- Pratinjau Hasil AI -->
-          <div id="aiPreviewCard" class="ai-preview hidden" aria-live="polite">
-            <div class="ai-preview-header">
-              <span class="preview-badge">Pratinjau Hasil AI — Periksa sebelum simpan</span>
-              <button type="button" class="btn-icon" id="btnCancelPreview" title="Batal">&times;</button>
-            </div>
-            <form id="aiConfirmForm" class="preview-grid">
-              <div class="field">
-                <label for="prevTanggal">Tanggal</label>
-                <input type="date" id="prevTanggal" required />
-              </div>
-              <div class="field">
-                <label for="prevTipe">Tipe</label>
-                <select id="prevTipe" required>
-                  <option value="pengeluaran">Pengeluaran</option>
-                  <option value="pemasukan">Pemasukan</option>
-                </select>
-              </div>
-              <div class="field field-wide">
-                <label for="prevDeskripsi">Deskripsi</label>
-                <input type="text" id="prevDeskripsi" required />
-              </div>
-              <div class="field">
-                <label for="prevNominal">Nominal (Rp)</label>
-                <input type="number" id="prevNominal" min="1" step="1" required />
-              </div>
-              <div class="field">
-                <label for="prevKategori">Kategori</label>
-                <select id="prevKategori" required>
-                  <option value="Makanan & Minuman">Makanan & Minuman</option>
-                  <option value="Transportasi">Transportasi</option>
-                  <option value="Kuliah/Pendidikan">Kuliah/Pendidikan</option>
-                  <option value="Hiburan">Hiburan</option>
-                  <option value="Utilitas">Utilitas</option>
-                  <option value="Pendapatan">Pendapatan</option>
-                  <option value="Lainnya">Lainnya</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="prevMetode">Metode Bayar</label>
-                <input type="text" id="prevMetode" placeholder="Tunai, GoPay, BCA..." required />
-              </div>
-              <div class="preview-actions">
-                <button type="submit" class="btn btn-success">Konfirmasi & Simpan</button>
-              </div>
-            </form>
-          </div>
-        </div>
-
-        <!-- 3. Form Input Manual (Collapsible / Card) -->
-        <div class="panel manual-panel">
-          <div class="panel-header">
-            <h2>Input Manual</h2>
-            <button type="button" class="btn btn-ghost btn-sm" id="btnToggleManual" aria-expanded="true">
-              Sembunyikan
-            </button>
-          </div>
-
-          <form id="manualForm" class="manual-form">
-            <div class="manual-grid">
-              <div class="field">
-                <label for="manTanggal">Tanggal</label>
-                <input type="date" id="manTanggal" required />
-              </div>
-              <div class="field">
-                <label for="manTipe">Tipe</label>
-                <select id="manTipe" required>
-                  <option value="pengeluaran">Pengeluaran</option>
-                  <option value="pemasukan">Pemasukan</option>
-                </select>
-              </div>
-              <div class="field field-wide">
-                <label for="manDeskripsi">Deskripsi</label>
-                <input type="text" id="manDeskripsi" placeholder="Contoh: Makan siang warteg" required />
-              </div>
-              <div class="field">
-                <label for="manNominal">Nominal (Rp)</label>
-                <input type="number" id="manNominal" min="1" step="1" placeholder="25000" required />
-              </div>
-              <div class="field">
-                <label for="manKategori">Kategori</label>
-                <select id="manKategori" required>
-                  <option value="Makanan & Minuman">Makanan & Minuman</option>
-                  <option value="Transportasi">Transportasi</option>
-                  <option value="Kuliah/Pendidikan">Kuliah/Pendidikan</option>
-                  <option value="Hiburan">Hiburan</option>
-                  <option value="Utilitas">Utilitas</option>
-                  <option value="Pendapatan">Pendapatan</option>
-                  <option value="Lainnya">Lainnya</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="manMetode">Metode Bayar</label>
-                <input type="text" id="manMetode" placeholder="Tunai / QRIS / BCA" required />
-              </div>
-              <div class="manual-submit">
-                <button type="submit" class="btn btn-secondary">Tambah Transaksi</button>
-              </div>
-            </div>
-          </form>
-        </div>
-      </section>
-
-      <!-- Asisten Keuangan AI -->
-      <section class="panel assistant-panel" aria-label="Asisten Keuangan AI">
-        <div class="panel-header assistant-header">
-          <div class="panel-title-wrap">
-            <span class="ai-pill">🤖 Asisten AI</span>
-            <h2>Asisten Keuangan AI</h2>
-          </div>
-
-          <div class="tab-switcher" role="tablist" aria-label="Menu Asisten AI">
-            <button
-              type="button"
-              class="tab-btn active"
-              id="tabBtnAnalysis"
-              role="tab"
-              aria-selected="true"
-              aria-controls="tabPanelAnalysis"
-              data-tab="analysis"
-            >
-              Analisis
-            </button>
-            <button
-              type="button"
-              class="tab-btn"
-              id="tabBtnAfford"
-              role="tab"
-              aria-selected="false"
-              aria-controls="tabPanelAfford"
-              data-tab="afford"
-            >
-              Cek Pembelian
-            </button>
-          </div>
-        </div>
-
-        <!-- Tab 1: Analisis Pengeluaran AI -->
-        <div id="tabPanelAnalysis" class="tab-panel" role="tabpanel" aria-labelledby="tabBtnAnalysis">
-          <div class="assistant-controls">
-            <div class="range-group" role="radiogroup" aria-label="Rentang Data Analisis">
-              <label class="range-pill">
-                <input type="radio" name="analysisRange" value="month" checked />
-                <span>Bulan Ini</span>
-              </label>
-              <label class="range-pill">
-                <input type="radio" name="analysisRange" value="all" />
-                <span>Semua Transaksi</span>
-              </label>
-            </div>
-
-            <button type="button" class="btn btn-primary" id="btnRunAnalysis">
-              <span class="btn-text">Analisis AI</span>
-              <span class="spinner hidden" id="analysisSpinner" aria-hidden="true"></span>
-            </button>
-          </div>
-
-          <div id="analysisResult" class="ai-result-card hidden" aria-live="polite"></div>
-        </div>
-
-        <!-- Tab 2: Cek Kemampuan Beli AI -->
-        <div id="tabPanelAfford" class="tab-panel hidden" role="tabpanel" aria-labelledby="tabBtnAfford">
-          <form id="affordForm" class="afford-grid">
-            <div class="field field-wide">
-              <label for="affordItemName">Nama Barang / Rencana Pembelian</label>
-              <input
-                type="text"
-                id="affordItemName"
-                placeholder="Contoh: Sepatu lari baru atau Upgrade RAM 16GB"
-                required
-              />
-            </div>
-            <div class="field">
-              <label for="affordItemPrice">Harga (Rp)</label>
-              <input
-                type="number"
-                id="affordItemPrice"
-                min="1"
-                step="1"
-                placeholder="350000"
-                required
-              />
-            </div>
-            <div class="field">
-              <label for="affordPriority">Sifat Pembelian (Opsional)</label>
-              <select id="affordPriority">
-                <option value="">Tidak ditentukan</option>
-                <option value="Kebutuhan">Kebutuhan</option>
-                <option value="Keinginan">Keinginan</option>
-              </select>
-            </div>
-            <div class="afford-submit">
-              <button type="submit" class="btn btn-primary" id="btnRunAfford">
-                <span class="btn-text">Cek Apakah Terjangkau?</span>
-                <span class="spinner hidden" id="affordSpinner" aria-hidden="true"></span>
-              </button>
-            </div>
-          </form>
-
-          <div id="affordResult" class="ai-result-card hidden" aria-live="polite"></div>
-        </div>
-      </section>
-
-      <!-- 5. Riwayat & Filter -->
-      <section class="panel history-panel" aria-label="Riwayat Transaksi">
-        <div class="history-header">
-          <div>
-            <h2>Riwayat Transaksi</h2>
-            <p class="panel-subtitle" id="filteredCountText">Menampilkan semua transaksi</p>
-          </div>
-
-          <div class="filter-bar">
-            <div class="search-box">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="11" cy="11" r="8" />
-                <line x1="21" y1="21" x2="16.65" y2="16.65" />
-              </svg>
-              <input type="search" id="searchInput" placeholder="Cari deskripsi atau metode..." />
-            </div>
-
-            <select id="filterKategori" aria-label="Filter Kategori">
-              <option value="all">Semua Kategori</option>
-              <option value="Makanan & Minuman">Makanan & Minuman</option>
-              <option value="Transportasi">Transportasi</option>
-              <option value="Kuliah/Pendidikan">Kuliah/Pendidikan</option>
-              <option value="Hiburan">Hiburan</option>
-              <option value="Utilitas">Utilitas</option>
-              <option value="Pendapatan">Pendapatan</option>
-              <option value="Lainnya">Lainnya</option>
-            </select>
-
-            <select id="filterTipe" aria-label="Filter Tipe">
-              <option value="all">Semua Tipe</option>
-              <option value="pemasukan">Pemasukan</option>
-              <option value="pengeluaran">Pengeluaran</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="table-wrap">
-          <table class="tx-table">
-            <thead>
-              <tr>
-                <th>Tanggal</th>
-                <th>Deskripsi</th>
-                <th>Kategori</th>
-                <th>Metode</th>
-                <th class="text-right">Nominal</th>
-                <th class="text-center">Aksi</th>
-              </tr>
-            </thead>
-            <tbody id="txTableBody">
-              <!-- Rendered by app.js -->
-            </tbody>
-          </table>
-          <div id="emptyState" class="empty-state hidden">
-            <p>Belum ada transaksi yang tercatat.</p>
-            <span>Gunakan AI Quick Input atau Form Manual di atas untuk mulai mencatat keuanganmu.</span>
-          </div>
-        </div>
-      </section>
-    </main>
+  <!-- Desktop Side Character Art (Hidden on Mobile/Tablet) -->
+  <div class="kakashi-side-layer" aria-hidden="true">
+    <div class="kakashi-side-art left">
+      <img src="Kakashi.webp" alt="" />
+    </div>
+    <div class="kakashi-side-art right">
+      <img src="Kakashi.webp" alt="" />
+    </div>
   </div>
 
-  <!-- 4. Modal Pengaturan API Key -->
+  <!-- Subtle Background Chidori Lightning Arcs -->
+  <svg class="bg-chidori-arcs" viewBox="0 0 1200 800" preserveAspectRatio="none" aria-hidden="true">
+    <path class="lightning-arc arc-1" d="M60 120 L110 175 L88 195 L145 260" />
+    <path class="lightning-arc arc-2" d="M1140 160 L1085 210 L1112 232 L1050 295" />
+    <path class="lightning-arc arc-3" d="M120 640 L175 595 L155 572 L215 520" />
+    <path class="lightning-arc arc-4" d="M1080 650 L1025 590 L1048 565 L990 505" />
+  </svg>
+
+  <div class="dashboard-layout">
+    <!-- Desktop Left Sidebar -->
+    <aside class="sidebar" aria-label="Navigasi Utama">
+      <div class="sidebar-brand">
+        <div class="avatar-chidori-wrap">
+          <div class="brand-logo shinobi-avatar" aria-hidden="true">
+            <img src="Kakashi.webp" alt="Kakashi Hatake" class="shinobi-avatar-img" loading="eager" />
+          </div>
+          <svg class="avatar-lightning-ring" viewBox="0 0 64 64" aria-hidden="true">
+            <path d="M8 22 L14 14 L11 26 L18 19" />
+            <path d="M56 42 L50 50 L53 38 L46 45" />
+          </svg>
+        </div>
+        <div class="sidebar-brand-text">
+          <span class="brand-title">Shinobi Finance</span>
+          <span class="brand-subtitle">Kakashi Edition</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" role="tablist" aria-label="Halaman Dashboard">
+        <button type="button" class="nav-item active" data-page="home" id="navSideHome" role="tab" aria-selected="true">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+            <polyline points="9 22 9 12 15 12 15 22" />
+          </svg>
+          <span>Home</span>
+        </button>
+
+        <button type="button" class="nav-item" data-page="transactions" id="navSideTx" role="tab" aria-selected="false">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="5" width="20" height="14" rx="2" />
+            <line x1="2" y1="10" x2="22" y2="10" />
+          </svg>
+          <span>Transaksi &amp; Analisis</span>
+        </button>
+
+        <button type="button" class="nav-item" data-page="affordability" id="navSideAfford" role="tab" aria-selected="false">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+          </svg>
+          <span>Cek Pembelian AI</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-rank-mini">
+          <span class="rank-badge" id="sidebarRankBadge">GENIN</span>
+          <span class="mono" id="sidebarExpMini">0 EXP</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="app-shell">
+      <!-- Topbar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="mobile-brand">
+            <div class="brand-logo shinobi-avatar" aria-hidden="true">
+              <img src="Kakashi.webp" alt="Kakashi Hatake" class="shinobi-avatar-img" loading="eager" />
+            </div>
+            <div>
+              <h1 class="brand-title">Shinobi Finance</h1>
+              <p class="brand-subtitle" id="pageHeaderSubtitle">Ringkasan Dashboard</p>
+            </div>
+          </div>
+          <div class="desktop-page-heading">
+            <h1 id="pageHeaderTitle">Home — Ringkasan Keuangan</h1>
+            <p class="brand-subtitle" id="pageHeaderDesc">Pantau arus kas, rank shinobi, dan grafik pengeluaranmu</p>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button type="button" class="btn btn-secondary" id="btnOpenSettings" title="Pengaturan API Key &amp; Backup JSON">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+            <span>Settings</span>
+            <span class="api-status-dot" id="apiStatusDot" title="Status API Key"></span>
+          </button>
+        </div>
+      </header>
+
+      <main class="main-content">
+        <!-- ==================== HALAMAN 1: HOME ==================== -->
+        <section id="pageHome" class="spa-page active" aria-label="Halaman Home">
+          <!-- Rank Shinobi & Level EXP + CTA -->
+          <div class="home-hero-row">
+            <div class="panel shinobi-rank-card">
+              <div class="rank-top">
+                <div class="rank-identity">
+                  <span class="rank-badge" id="rankBadge">GENIN</span>
+                  <div class="rank-info">
+                    <div class="rank-title-row">
+                      <strong id="rankLevelText">Rank Shinobi: Genin</strong>
+                      <span class="streak-pill" id="streakBadge">⚡ 0 Hari Streak</span>
+                    </div>
+                    <p class="kakashi-quote" id="kakashiQuote">"Catat setiap pengeluaran dengan tenang. Disiplin kecil membentuk shinobi tangguh."</p>
+                  </div>
+                </div>
+                <div class="rank-exp-meta mono" id="rankExpText">0 / 100 EXP</div>
+              </div>
+              <div class="exp-bar-track" aria-hidden="true">
+                <div class="exp-bar-fill" id="rankProgressFill" style="width: 0%;"></div>
+              </div>
+            </div>
+
+            <button type="button" class="btn btn-cta-tx" id="btnHomeAddTx">
+              <span class="cta-plus" aria-hidden="true">+</span>
+              <span class="cta-text-wrap">
+                <strong>Transaksi</strong>
+                <small>Catat AI / Manual</small>
+              </span>
+            </button>
+          </div>
+
+          <!-- KPI Cards -->
+          <div class="summary-grid">
+            <article class="summary-card balance-card chidori-corner">
+              <div class="card-header">
+                <span class="card-label">Saldo Bersih</span>
+                <span class="card-badge" id="txCountBadge">0 transaksi</span>
+              </div>
+              <div class="card-value mono" id="netBalance">Rp 0</div>
+              <p class="card-hint">Total pemasukan dikurangi pengeluaran</p>
+            </article>
+
+            <article class="summary-card income-card">
+              <div class="card-header">
+                <span class="card-label">Total Pemasukan</span>
+                <span class="card-icon income" aria-hidden="true">↗</span>
+              </div>
+              <div class="card-value mono text-income" id="totalIncome">Rp 0</div>
+              <p class="card-hint">Akumulasi dana masuk</p>
+            </article>
+
+            <article class="summary-card expense-card">
+              <div class="card-header">
+                <span class="card-label">Total Pengeluaran</span>
+                <span class="card-icon expense" aria-hidden="true">↘</span>
+              </div>
+              <div class="card-value mono text-expense" id="totalExpense">Rp 0</div>
+              <p class="card-hint">Akumulasi dana keluar</p>
+            </article>
+          </div>
+
+          <!-- Charts Grid -->
+          <div class="charts-grid">
+            <article class="panel chart-panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="section-headline">Proporsi Pengeluaran Bulan Ini</h2>
+                  <p class="panel-subtitle">Arahkan kursor / ketuk segmen untuk detail nominal</p>
+                </div>
+              </div>
+              <div class="donut-layout">
+                <div class="canvas-wrap donut-wrap">
+                  <canvas id="donutChartCanvas" aria-label="Grafik Donut Pengeluaran per Kategori"></canvas>
+                </div>
+                <div id="donutLegend" class="donut-legend"></div>
+              </div>
+            </article>
+
+            <article class="panel chart-panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="section-headline">Pemasukan vs Pengeluaran</h2>
+                  <p class="panel-subtitle">Perbandingan keseluruhan &amp; bulan berjalan</p>
+                </div>
+              </div>
+              <div id="barLegend" class="bar-legend"></div>
+              <div class="canvas-wrap bar-wrap">
+                <canvas id="barChartCanvas" aria-label="Grafik Batang Pemasukan vs Pengeluaran"></canvas>
+              </div>
+            </article>
+          </div>
+
+          <!-- Budget Kategori HP Bars -->
+          <article class="panel budget-panel chidori-corner">
+            <div class="panel-header">
+              <div>
+                <h2 class="section-headline">HP Bar Budget Bulanan</h2>
+                <p class="panel-subtitle">Sisa budget kategori bulan ini — hindari HP kritis!</p>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" id="btnOpenBudgetModal">
+                ⚙ Atur Budget
+              </button>
+            </div>
+            <div id="budgetHpList" class="budget-hp-grid"></div>
+          </article>
+
+          <!-- Gamification Grid: Misi Harian/Mingguan & Target Tabungan Rank D-S -->
+          <div class="gamification-grid">
+            <article class="panel missions-panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="section-headline">Misi Harian &amp; Mingguan</h2>
+                  <p class="panel-subtitle">Selesaikan misi untuk klaim bonus EXP Shinobi</p>
+                </div>
+              </div>
+              <div id="missionsList" class="missions-list"></div>
+            </article>
+
+            <article class="panel savings-panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="section-headline">Target Tabungan (Misi Rank D–S)</h2>
+                  <p class="panel-subtitle">Kumpulkan dana tabungan &amp; raih reward EXP</p>
+                </div>
+              </div>
+
+              <form id="savingsForm" class="savings-form">
+                <input type="text" id="savingsTitle" placeholder="Nama target (mis. Beli SSD)" required />
+                <input type="number" id="savingsTarget" min="1000" step="1000" placeholder="Target Rp" required />
+                <button type="submit" class="btn btn-primary btn-sm">+ Misi</button>
+              </form>
+
+              <div id="savingsList" class="savings-list"></div>
+            </article>
+          </div>
+
+          <!-- 5 Transaksi Terakhir -->
+          <article class="panel recent-panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="section-headline">5 Transaksi Terakhir</h2>
+                <p class="panel-subtitle">Aktivitas keuangan terbaru Anda</p>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" id="btnGoToTransactions">
+                Lihat Semua →
+              </button>
+            </div>
+            <div id="homeRecentList" class="tx-history-list"></div>
+          </article>
+        </section>
+
+        <!-- ==================== HALAMAN 2: TRANSAKSI & ANALISIS ==================== -->
+        <section id="pageTransactions" class="spa-page hidden" aria-label="Halaman Transaksi dan Analisis">
+          <!-- Input Panel dengan Toggle Tab AI Quick Input vs Manual -->
+          <article class="panel input-tab-panel chidori-corner">
+            <div class="panel-header">
+              <div class="panel-title-wrap">
+                <span class="ai-pill">⚡ Catat Transaksi</span>
+                <h2>Input Transaksi</h2>
+              </div>
+
+              <div class="tab-switcher" role="tablist" aria-label="Mode Input Transaksi">
+                <button type="button" class="tab-btn active" id="tabInputAi" role="tab" aria-selected="true">
+                  AI Quick Input
+                </button>
+                <button type="button" class="tab-btn" id="tabInputManual" role="tab" aria-selected="false">
+                  Input Manual
+                </button>
+              </div>
+            </div>
+
+            <!-- Panel AI Quick Input -->
+            <div id="panelInputAi" class="input-mode-panel">
+              <div class="ai-mode-bar">
+                <span class="panel-subtitle">Ketik bebas dalam bahasa Indonesia, Gemini AI akan mem-parsing otomatis.</span>
+                <label class="toggle-wrap" title="Jika aktif, hasil AI langsung disimpan tanpa pratinjau">
+                  <input type="checkbox" id="toggleAutoSave" />
+                  <span class="toggle-label">Auto-simpan</span>
+                </label>
+              </div>
+
+              <form id="aiForm" class="ai-form">
+                <div class="ai-input-group">
+                  <input
+                    type="text"
+                    id="aiInputText"
+                    class="ai-input"
+                    placeholder='Contoh: "Beli kopi 25rb pakai GoPay" atau "Terima uang saku 500rb transfer BCA"'
+                    autocomplete="off"
+                    required
+                  />
+                  <button type="submit" class="btn btn-primary" id="btnAiParse">
+                    <span class="btn-text">Proses AI</span>
+                    <span class="spinner hidden" id="aiSpinner" aria-hidden="true"></span>
+                  </button>
+                </div>
+                <div class="ai-examples">
+                  <span>Coba:</span>
+                  <button type="button" class="chip" data-example="Beli kopi 25rb pakai GoPay">Beli kopi 25rb pakai GoPay</button>
+                  <button type="button" class="chip" data-example="Terima uang saku 500rb transfer BCA">Terima uang saku 500rb transfer BCA</button>
+                  <button type="button" class="chip" data-example="Bayar listrik 185rb pakai QRIS">Bayar listrik 185rb pakai QRIS</button>
+                </div>
+              </form>
+
+              <!-- Pratinjau Hasil AI -->
+              <div id="aiPreviewCard" class="ai-preview hidden" aria-live="polite">
+                <div class="ai-preview-header">
+                  <span class="preview-badge">Pratinjau Hasil AI — Periksa sebelum simpan</span>
+                  <button type="button" class="btn-icon" id="btnCancelPreview" title="Batal">&times;</button>
+                </div>
+                <form id="aiConfirmForm" class="preview-grid">
+                  <div class="field">
+                    <label for="prevTanggal">Tanggal</label>
+                    <input type="date" id="prevTanggal" required />
+                  </div>
+                  <div class="field">
+                    <label for="prevTipe">Tipe</label>
+                    <select id="prevTipe" required>
+                      <option value="pengeluaran">Pengeluaran</option>
+                      <option value="pemasukan">Pemasukan</option>
+                    </select>
+                  </div>
+                  <div class="field field-wide">
+                    <label for="prevDeskripsi">Deskripsi</label>
+                    <input type="text" id="prevDeskripsi" required />
+                  </div>
+                  <div class="field">
+                    <label for="prevNominal">Nominal (Rp)</label>
+                    <input type="number" id="prevNominal" min="1" step="1" required />
+                  </div>
+                  <div class="field">
+                    <label for="prevKategori">Kategori</label>
+                    <select id="prevKategori" required>
+                      <option value="Makanan & Minuman">Makanan &amp; Minuman</option>
+                      <option value="Transportasi">Transportasi</option>
+                      <option value="Kuliah/Pendidikan">Kuliah/Pendidikan</option>
+                      <option value="Hiburan">Hiburan</option>
+                      <option value="Utilitas">Utilitas</option>
+                      <option value="Pendapatan">Pendapatan</option>
+                      <option value="Lainnya">Lainnya</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="prevMetode">Metode Bayar</label>
+                    <input type="text" id="prevMetode" placeholder="Tunai, GoPay, BCA..." required />
+                  </div>
+                  <div class="preview-actions">
+                    <button type="submit" class="btn btn-success">Konfirmasi &amp; Simpan</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+
+            <!-- Panel Input Manual -->
+            <div id="panelInputManual" class="input-mode-panel hidden">
+              <form id="manualForm" class="manual-form">
+                <div class="manual-grid">
+                  <div class="field">
+                    <label for="manTanggal">Tanggal</label>
+                    <input type="date" id="manTanggal" required />
+                  </div>
+                  <div class="field">
+                    <label for="manTipe">Tipe</label>
+                    <select id="manTipe" required>
+                      <option value="pengeluaran">Pengeluaran</option>
+                      <option value="pemasukan">Pemasukan</option>
+                    </select>
+                  </div>
+                  <div class="field field-wide">
+                    <label for="manDeskripsi">Deskripsi</label>
+                    <input type="text" id="manDeskripsi" placeholder="Contoh: Makan siang warteg" required />
+                  </div>
+                  <div class="field">
+                    <label for="manNominal">Nominal (Rp)</label>
+                    <input type="number" id="manNominal" min="1" step="1" placeholder="25000" required />
+                  </div>
+                  <div class="field">
+                    <label for="manKategori">Kategori</label>
+                    <select id="manKategori" required>
+                      <option value="Makanan & Minuman">Makanan &amp; Minuman</option>
+                      <option value="Transportasi">Transportasi</option>
+                      <option value="Kuliah/Pendidikan">Kuliah/Pendidikan</option>
+                      <option value="Hiburan">Hiburan</option>
+                      <option value="Utilitas">Utilitas</option>
+                      <option value="Pendapatan">Pendapatan</option>
+                      <option value="Lainnya">Lainnya</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="manMetode">Metode Bayar</label>
+                    <input type="text" id="manMetode" placeholder="Tunai / QRIS / BCA" required />
+                  </div>
+                  <div class="manual-submit">
+                    <button type="submit" class="btn btn-primary">Tambah Transaksi</button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </article>
+
+          <!-- Analisis Pengeluaran AI (Bulan Ini) -->
+          <article class="panel analysis-panel">
+            <div class="panel-header">
+              <div class="panel-title-wrap">
+                <span class="ai-pill">🤖 Analisis AI</span>
+                <h2>Analisis Pengeluaran AI (Bulan Ini)</h2>
+              </div>
+            </div>
+
+            <div class="assistant-controls">
+              <div class="range-group" role="radiogroup" aria-label="Rentang Data Analisis">
+                <label class="range-pill">
+                  <input type="radio" name="analysisRange" value="month" checked />
+                  <span>Bulan Ini</span>
+                </label>
+                <label class="range-pill">
+                  <input type="radio" name="analysisRange" value="all" />
+                  <span>Semua Transaksi</span>
+                </label>
+              </div>
+
+              <button type="button" class="btn btn-primary" id="btnRunAnalysis">
+                <span class="btn-text">Analisis AI</span>
+                <span class="spinner hidden" id="analysisSpinner" aria-hidden="true"></span>
+              </button>
+            </div>
+
+            <div id="analysisResult" class="ai-result-card hidden" aria-live="polite"></div>
+          </article>
+
+          <!-- Riwayat Transaksi Lengkap -->
+          <article class="panel history-panel">
+            <div class="history-header">
+              <div>
+                <h2>Riwayat Transaksi</h2>
+                <p class="panel-subtitle" id="filteredCountText">Menampilkan semua transaksi</p>
+              </div>
+
+              <div class="filter-bar">
+                <div class="search-box">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8" />
+                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                  </svg>
+                  <input type="search" id="searchInput" placeholder="Cari deskripsi atau metode..." />
+                </div>
+
+                <select id="filterKategori" aria-label="Filter Kategori">
+                  <option value="all">Semua Kategori</option>
+                  <option value="Makanan & Minuman">Makanan &amp; Minuman</option>
+                  <option value="Transportasi">Transportasi</option>
+                  <option value="Kuliah/Pendidikan">Kuliah/Pendidikan</option>
+                  <option value="Hiburan">Hiburan</option>
+                  <option value="Utilitas">Utilitas</option>
+                  <option value="Pendapatan">Pendapatan</option>
+                  <option value="Lainnya">Lainnya</option>
+                </select>
+
+                <select id="filterTipe" aria-label="Filter Tipe">
+                  <option value="all">Semua Tipe</option>
+                  <option value="pemasukan">Pemasukan</option>
+                  <option value="pengeluaran">Pengeluaran</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="history-list-wrap">
+              <div id="txHistoryList" class="tx-history-list"></div>
+              <div id="emptyState" class="empty-state hidden">
+                <p>Belum ada transaksi yang tercatat.</p>
+                <span>Gunakan AI Quick Input atau Input Manual di atas untuk mulai mencatat keuanganmu.</span>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- ==================== HALAMAN 3: CEK PEMBELIAN AI ==================== -->
+        <section id="pageAffordability" class="spa-page hidden" aria-label="Halaman Cek Pembelian AI">
+          <article class="panel afford-hero-panel chidori-corner">
+            <div class="panel-header">
+              <div class="panel-title-wrap">
+                <span class="ai-pill">⚡ Cek Worth It / Terjangkau</span>
+                <h2>Cek Kemampuan Beli AI</h2>
+              </div>
+            </div>
+            <p class="afford-lead">
+              Masukkan rencana pembelianmu. Kakashi AI akan menilai kelayakannya berdasarkan saldo bersih, arus kas bulan ini, dan 3 kategori pengeluaran terbesarmu.
+            </p>
+
+            <form id="affordForm" class="afford-grid">
+              <div class="field field-wide">
+                <label for="affordItemName">Nama Barang / Rencana Pembelian</label>
+                <input
+                  type="text"
+                  id="affordItemName"
+                  placeholder="Contoh: Sepatu lari baru atau Upgrade RAM 16GB"
+                  required
+                />
+              </div>
+              <div class="field">
+                <label for="affordItemPrice">Harga (Rp)</label>
+                <input
+                  type="number"
+                  id="affordItemPrice"
+                  min="1"
+                  step="1"
+                  placeholder="350000"
+                  required
+                />
+              </div>
+              <div class="field">
+                <label for="affordPriority">Sifat Pembelian (Opsional)</label>
+                <select id="affordPriority">
+                  <option value="">Tidak ditentukan</option>
+                  <option value="Kebutuhan">Kebutuhan</option>
+                  <option value="Keinginan">Keinginan</option>
+                </select>
+              </div>
+              <div class="afford-submit">
+                <button type="submit" class="btn btn-primary" id="btnRunAfford">
+                  <span class="btn-text">Cek Apakah Terjangkau?</span>
+                  <span class="spinner hidden" id="affordSpinner" aria-hidden="true"></span>
+                </button>
+              </div>
+            </form>
+
+            <div id="affordResult" class="ai-result-card afford-result-featured hidden" aria-live="polite"></div>
+          </article>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Mobile Floating + Transaksi CTA -->
+  <button type="button" class="fab-add-tx" id="fabAddTx" title="Tambah Transaksi Baru" aria-label="Tambah Transaksi Baru">
+    + Transaksi
+  </button>
+
+  <!-- Mobile Bottom Navigation Bar -->
+  <nav class="bottom-nav" aria-label="Navigasi Mobile">
+    <button type="button" class="bottom-nav-item active" data-page="home" id="navBotHome">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+        <polyline points="9 22 9 12 15 12 15 22" />
+      </svg>
+      <span>Home</span>
+    </button>
+
+    <button type="button" class="bottom-nav-item" data-page="transactions" id="navBotTx">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="2" y="5" width="20" height="14" rx="2" />
+        <line x1="2" y1="10" x2="22" y2="10" />
+      </svg>
+      <span>Transaksi</span>
+    </button>
+
+    <button type="button" class="bottom-nav-item" data-page="affordability" id="navBotAfford">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+      </svg>
+      <span>Cek Beli</span>
+    </button>
+  </nav>
+
+  <!-- Chart Hover Tooltip -->
+  <div id="chartTooltip" class="chart-tooltip hidden" role="tooltip"></div>
+
+  <!-- Modal Pengaturan (API Key + Export/Import JSON) -->
   <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
     <div class="modal-card">
       <div class="modal-header">
-        <h3 id="settingsTitle">Pengaturan Gemini API</h3>
+        <h3 id="settingsTitle">Pengaturan &amp; Backup Data</h3>
         <button type="button" class="btn-icon" id="btnCloseSettings" aria-label="Tutup">&times;</button>
       </div>
       <form id="settingsForm" class="modal-body">
         <p class="modal-desc">
-          API Key disimpan secara lokal hanya di <code>localStorage</code> browser Anda dan dikirim langsung ke Google Gemini API saat memproses AI Quick Input.
+          API Key disimpan secara lokal hanya di <code>localStorage</code> browser Anda dan dikirim langsung ke Google Gemini API.
         </p>
 
         <div class="field">
@@ -424,14 +617,113 @@
           </select>
         </div>
 
+        <div class="settings-backup-box">
+          <span class="settings-backup-label">Backup &amp; Restore Data JSON</span>
+          <div class="settings-backup-actions">
+            <button type="button" class="btn btn-secondary btn-sm" id="btnExportJson">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              <span>Export JSON</span>
+            </button>
+
+            <label class="btn btn-secondary btn-sm file-btn">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+              <span>Import JSON</span>
+              <input type="file" id="inputImportJson" accept=".json,application/json" hidden />
+            </label>
+          </div>
+        </div>
+
         <div class="modal-footer">
           <button type="button" class="btn btn-danger-ghost" id="btnClearApiKey">Hapus Key</button>
           <div class="modal-footer-right">
             <button type="button" class="btn btn-ghost" id="btnCancelSettings">Batal</button>
-            <button type="submit" class="btn btn-primary">Simpan Pengaturan</button>
+            <button type="submit" class="btn btn-primary">Simpan</button>
           </div>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Center Screen Chidori Success Popup -->
+  <div id="chidoriPopup" class="chidori-popup-backdrop hidden" role="status" aria-live="polite">
+    <div class="chidori-screen-vignette" aria-hidden="true"></div>
+    <div class="chidori-popup-card">
+      <div class="chidori-lightning-flash" aria-hidden="true"></div>
+      <div class="chidori-popup-stage">
+        <svg class="chidori-radial-bolts" viewBox="0 0 320 320" aria-hidden="true">
+          <!-- 360-degree radial zigzag lightning bolts -->
+          <path class="bolt-branch bolt-cyan" d="M160 160 L152 115 L170 94 L156 54 L166 18" />
+          <path class="bolt-branch bolt-white" d="M160 160 L195 124 L184 96 L225 65 L248 28" />
+          <path class="bolt-branch bolt-blue" d="M160 160 L208 148 L228 164 L274 146 L308 158" />
+          <path class="bolt-branch bolt-cyan" d="M160 160 L198 194 L224 188 L258 228 L292 258" />
+          <path class="bolt-branch bolt-white" d="M160 160 L166 208 L150 232 L168 272 L154 306" />
+          <path class="bolt-branch bolt-blue" d="M160 160 L122 196 L132 224 L94 256 L68 292" />
+          <path class="bolt-branch bolt-cyan" d="M160 160 L110 172 L92 154 L48 170 L14 156" />
+          <path class="bolt-branch bolt-white" d="M160 160 L120 126 L94 134 L62 94 L28 62" />
+          <!-- Secondary side branches -->
+          <path class="bolt-branch bolt-sub" d="M184 96 L216 86 L236 98" />
+          <path class="bolt-branch bolt-sub" d="M132 224 L100 222 L80 236" />
+          <path class="bolt-branch bolt-sub" d="M228 164 L250 184 L276 182" />
+          <path class="bolt-branch bolt-sub" d="M92 154 L70 132 L46 134" />
+        </svg>
+        <div id="chidoriBurstParticles" class="chidori-burst-particles" aria-hidden="true"></div>
+        <div class="chidori-avatar-ring">
+          <img src="images.jpg" alt="Kakashi Hatake Jempol" class="chidori-popup-img" />
+        </div>
+      </div>
+      <div class="chidori-popup-title" id="chidoriPopupTitle">⚡ Berhasil! +10 EXP</div>
+      <div class="chidori-popup-sub" id="chidoriPopupSub">Transaksi dicatat</div>
+    </div>
+  </div>
+
+  <!-- Modal Atur Budget Kategori -->
+  <div id="budgetModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="budgetModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="budgetModalTitle">Atur Budget Bulanan (HP Bar)</h3>
+        <button type="button" class="btn-icon" id="btnCloseBudgetModal" aria-label="Tutup">&times;</button>
+      </div>
+      <form id="budgetForm" class="modal-body">
+        <p class="modal-desc">
+          Masukkan batas pengeluaran bulanan per kategori. Isi <code>0</code> jika kategori tidak dibatasi.
+        </p>
+
+        <div id="budgetInputsWrap" class="budget-inputs-grid"></div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost btn-sm" id="btnFillDefaultBudgets">Isi Saran</button>
+          <div class="modal-footer-right">
+            <button type="button" class="btn btn-ghost" id="btnCancelBudgetModal">Batal</button>
+            <button type="submit" class="btn btn-primary">Simpan Budget</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Overlay Animasi RANK UP! -->
+  <div id="rankUpOverlay" class="rankup-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="rankUpHeading">
+    <div class="chidori-screen-vignette" aria-hidden="true"></div>
+    <div class="rankup-card">
+      <div class="chidori-lightning-flash" aria-hidden="true"></div>
+      <div id="rankUpConfetti" class="rankup-confetti" aria-hidden="true"></div>
+      <div class="rankup-kicker">⚡ SHINOBI PROMOTION ⚡</div>
+      <h2 id="rankUpHeading" class="rankup-title">RANK UP!</h2>
+      <div class="rankup-badges-flow">
+        <span class="rank-badge" id="rankUpOldBadge">GENIN</span>
+        <span class="rankup-arrow" aria-hidden="true">→</span>
+        <span class="rank-badge rankup-new-badge" id="rankUpNewBadge">CHUNIN</span>
+      </div>
+      <p class="rankup-desc" id="rankUpDesc">Selamat! Disiplin keuanganmu naik ke tingkat berikutnya.</p>
+      <button type="button" class="btn btn-primary" id="btnCloseRankUp">Mantap!</button>
     </div>
   </div>
 

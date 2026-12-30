@@ -6,7 +6,20 @@
     API_KEY: 'finsight_gemini_api_key',
     MODEL: 'finsight_gemini_model',
     AUTO_SAVE: 'finsight_auto_save',
+    BUDGETS: 'finsight_budgets',
+    MISSION_CLAIMS: 'finsight_mission_claims',
+    SAVINGS_MISSIONS: 'finsight_savings_missions',
+    LAST_RANK: 'finsight_last_rank',
   };
+
+  const EXPENSE_CATEGORIES = [
+    'Makanan & Minuman',
+    'Transportasi',
+    'Kuliah/Pendidikan',
+    'Hiburan',
+    'Utilitas',
+    'Lainnya',
+  ];
 
   const CATEGORIES = [
     'Makanan & Minuman',
@@ -22,13 +35,68 @@
 
   // State
   let transactions = loadTransactions();
+  let budgets = loadJsonStorage(STORAGE_KEYS.BUDGETS, {});
+  let missionClaims = loadJsonStorage(STORAGE_KEYS.MISSION_CLAIMS, {});
+  let savingsMissions = loadJsonStorage(STORAGE_KEYS.SAVINGS_MISSIONS, []);
+  let lastAddedId = null;
+  let currentPage = 'home';
+  let chidoriPopupTimer = null;
+  let chidoriFadeTimer = null;
+  let donutHitboxes = [];
+  let barHitboxes = [];
+  let rankReadyForAnimation = false;
 
   // DOM Elements
   const el = {
+    pageHome: document.getElementById('pageHome'),
+    pageTransactions: document.getElementById('pageTransactions'),
+    pageAffordability: document.getElementById('pageAffordability'),
+    pageHeaderTitle: document.getElementById('pageHeaderTitle'),
+    pageHeaderDesc: document.getElementById('pageHeaderDesc'),
+    pageHeaderSubtitle: document.getElementById('pageHeaderSubtitle'),
+    sidebarRankBadge: document.getElementById('sidebarRankBadge'),
+    sidebarExpMini: document.getElementById('sidebarExpMini'),
+
     netBalance: document.getElementById('netBalance'),
     totalIncome: document.getElementById('totalIncome'),
     totalExpense: document.getElementById('totalExpense'),
     txCountBadge: document.getElementById('txCountBadge'),
+    donutChartCanvas: document.getElementById('donutChartCanvas'),
+    donutLegend: document.getElementById('donutLegend'),
+    barLegend: document.getElementById('barLegend'),
+    barChartCanvas: document.getElementById('barChartCanvas'),
+    chartTooltip: document.getElementById('chartTooltip'),
+    homeRecentList: document.getElementById('homeRecentList'),
+    btnGoToTransactions: document.getElementById('btnGoToTransactions'),
+    btnHomeAddTx: document.getElementById('btnHomeAddTx'),
+    fabAddTx: document.getElementById('fabAddTx'),
+
+    budgetHpList: document.getElementById('budgetHpList'),
+    btnOpenBudgetModal: document.getElementById('btnOpenBudgetModal'),
+    budgetModal: document.getElementById('budgetModal'),
+    btnCloseBudgetModal: document.getElementById('btnCloseBudgetModal'),
+    btnCancelBudgetModal: document.getElementById('btnCancelBudgetModal'),
+    budgetForm: document.getElementById('budgetForm'),
+    budgetInputsWrap: document.getElementById('budgetInputsWrap'),
+    btnFillDefaultBudgets: document.getElementById('btnFillDefaultBudgets'),
+
+    missionsList: document.getElementById('missionsList'),
+    savingsForm: document.getElementById('savingsForm'),
+    savingsTitle: document.getElementById('savingsTitle'),
+    savingsTarget: document.getElementById('savingsTarget'),
+    savingsList: document.getElementById('savingsList'),
+
+    rankUpOverlay: document.getElementById('rankUpOverlay'),
+    rankUpOldBadge: document.getElementById('rankUpOldBadge'),
+    rankUpNewBadge: document.getElementById('rankUpNewBadge'),
+    rankUpDesc: document.getElementById('rankUpDesc'),
+    rankUpConfetti: document.getElementById('rankUpConfetti'),
+    btnCloseRankUp: document.getElementById('btnCloseRankUp'),
+
+    tabInputAi: document.getElementById('tabInputAi'),
+    tabInputManual: document.getElementById('tabInputManual'),
+    panelInputAi: document.getElementById('panelInputAi'),
+    panelInputManual: document.getElementById('panelInputManual'),
 
     aiForm: document.getElementById('aiForm'),
     aiInputText: document.getElementById('aiInputText'),
@@ -46,7 +114,6 @@
     prevMetode: document.getElementById('prevMetode'),
 
     manualForm: document.getElementById('manualForm'),
-    btnToggleManual: document.getElementById('btnToggleManual'),
     manTanggal: document.getElementById('manTanggal'),
     manTipe: document.getElementById('manTipe'),
     manDeskripsi: document.getElementById('manDeskripsi'),
@@ -58,8 +125,15 @@
     filterKategori: document.getElementById('filterKategori'),
     filterTipe: document.getElementById('filterTipe'),
     filteredCountText: document.getElementById('filteredCountText'),
-    txTableBody: document.getElementById('txTableBody'),
+    txHistoryList: document.getElementById('txHistoryList'),
     emptyState: document.getElementById('emptyState'),
+
+    rankBadge: document.getElementById('rankBadge'),
+    rankLevelText: document.getElementById('rankLevelText'),
+    rankExpText: document.getElementById('rankExpText'),
+    rankProgressFill: document.getElementById('rankProgressFill'),
+    streakBadge: document.getElementById('streakBadge'),
+    kakashiQuote: document.getElementById('kakashiQuote'),
 
     btnExportJson: document.getElementById('btnExportJson'),
     inputImportJson: document.getElementById('inputImportJson'),
@@ -75,10 +149,6 @@
     selectGeminiModel: document.getElementById('selectGeminiModel'),
     btnClearApiKey: document.getElementById('btnClearApiKey'),
 
-    tabBtnAnalysis: document.getElementById('tabBtnAnalysis'),
-    tabBtnAfford: document.getElementById('tabBtnAfford'),
-    tabPanelAnalysis: document.getElementById('tabPanelAnalysis'),
-    tabPanelAfford: document.getElementById('tabPanelAfford'),
     btnRunAnalysis: document.getElementById('btnRunAnalysis'),
     analysisSpinner: document.getElementById('analysisSpinner'),
     analysisResult: document.getElementById('analysisResult'),
@@ -90,6 +160,10 @@
     affordSpinner: document.getElementById('affordSpinner'),
     affordResult: document.getElementById('affordResult'),
 
+    chidoriPopup: document.getElementById('chidoriPopup'),
+    chidoriPopupTitle: document.getElementById('chidoriPopupTitle'),
+    chidoriPopupSub: document.getElementById('chidoriPopupSub'),
+
     toastContainer: document.getElementById('toastContainer'),
   };
 
@@ -100,9 +174,50 @@
     updateApiStatusIndicator();
     bindEvents();
     renderAll();
+    rankReadyForAnimation = true;
   }
 
   function bindEvents() {
+    // SPA Navigation (Sidebar & Mobile Bottom Nav)
+    document.querySelectorAll('[data-page]').forEach((navBtn) => {
+      navBtn.addEventListener('click', () => {
+        const page = navBtn.dataset.page;
+        if (page) switchPage(page);
+      });
+    });
+
+    el.btnGoToTransactions.addEventListener('click', () => switchPage('transactions'));
+    el.btnHomeAddTx.addEventListener('click', goToAddTransaction);
+    el.fabAddTx.addEventListener('click', goToAddTransaction);
+
+    // Budget HP Modal
+    el.btnOpenBudgetModal.addEventListener('click', openBudgetModal);
+    el.btnCloseBudgetModal.addEventListener('click', closeBudgetModal);
+    el.btnCancelBudgetModal.addEventListener('click', closeBudgetModal);
+    el.budgetModal.addEventListener('click', (e) => {
+      if (e.target === el.budgetModal) closeBudgetModal();
+    });
+    el.btnFillDefaultBudgets.addEventListener('click', fillDefaultBudgetInputs);
+    el.budgetForm.addEventListener('submit', handleSaveBudgets);
+
+    // Missions Claim Delegation
+    el.missionsList.addEventListener('click', (e) => {
+      const btn = e.target.closest('.btn-claim-mission');
+      if (!btn || btn.disabled) return;
+      claimMissionExp(btn.dataset.claimKey, Number(btn.dataset.exp) || 0, btn.dataset.title || 'Misi');
+    });
+
+    // Savings Missions
+    el.savingsForm.addEventListener('submit', handleAddSavingsMission);
+    el.savingsList.addEventListener('click', handleSavingsListClick);
+
+    // Rank Up Close
+    el.btnCloseRankUp.addEventListener('click', closeRankUpOverlay);
+
+    // Input Mode Toggle (AI Quick Input vs Manual)
+    el.tabInputAi.addEventListener('click', () => switchInputMode('ai'));
+    el.tabInputManual.addEventListener('click', () => switchInputMode('manual'));
+
     // AI Quick Input
     el.aiForm.addEventListener('submit', handleAiSubmit);
     el.aiConfirmForm.addEventListener('submit', handleAiConfirm);
@@ -123,19 +238,14 @@
 
     // Manual Input
     el.manualForm.addEventListener('submit', handleManualSubmit);
-    el.btnToggleManual.addEventListener('click', () => {
-      const isHidden = el.manualForm.classList.toggle('hidden');
-      el.btnToggleManual.textContent = isHidden ? 'Tampilkan' : 'Sembunyikan';
-      el.btnToggleManual.setAttribute('aria-expanded', String(!isHidden));
-    });
 
     // Filters
     el.searchInput.addEventListener('input', renderTransactions);
     el.filterKategori.addEventListener('change', renderTransactions);
     el.filterTipe.addEventListener('change', renderTransactions);
 
-    // Table Delete (Event Delegation)
-    el.txTableBody.addEventListener('click', (e) => {
+    // History List Delete (Event Delegation)
+    el.txHistoryList.addEventListener('click', (e) => {
       const btn = e.target.closest('.btn-delete');
       if (!btn) return;
       const id = btn.dataset.id;
@@ -144,13 +254,35 @@
       }
     });
 
+    // Global Chidori Ripple on Buttons/Tabs/Chips/Nav
+    document.addEventListener('click', (e) => {
+      const target = e.target.closest('.btn, .tab-btn, .chip, .nav-item, .bottom-nav-item');
+      if (!target || target.disabled) return;
+      spawnChidoriRipple(target, e);
+    });
+
+    // Click center popup to dismiss early
+    el.chidoriPopup.addEventListener('click', hideChidoriSuccessPopup);
+
+    // Chart Hover Tooltips
+    el.donutChartCanvas.addEventListener('mousemove', handleDonutHover);
+    el.donutChartCanvas.addEventListener('mouseleave', hideChartTooltip);
+    el.barChartCanvas.addEventListener('mousemove', handleBarHover);
+    el.barChartCanvas.addEventListener('mouseleave', hideChartTooltip);
+
+    let resizeTimer = null;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (currentPage === 'home') renderCharts();
+      }, 140);
+    });
+
     // Export & Import JSON
     el.btnExportJson.addEventListener('click', handleExportJson);
     el.inputImportJson.addEventListener('change', handleImportJson);
 
-    // Asisten Keuangan AI Tabs & Actions
-    el.tabBtnAnalysis.addEventListener('click', () => switchAssistantTab('analysis'));
-    el.tabBtnAfford.addEventListener('click', () => switchAssistantTab('afford'));
+    // AI Analisis & Cek Pembelian
     el.btnRunAnalysis.addEventListener('click', handleRunAnalysis);
     el.affordForm.addEventListener('submit', handleRunAffordability);
 
@@ -171,6 +303,21 @@
   }
 
   // --- Storage Helpers ---
+  function loadJsonStorage(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return fallback;
+      const parsed = JSON.parse(raw);
+      return parsed !== null && typeof parsed === 'object' ? parsed : fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  function saveJsonStorage(key, value) {
+    localStorage.setItem(key, JSON.stringify(value));
+  }
+
   function loadTransactions() {
     try {
       const raw = localStorage.getItem(STORAGE_KEYS.TRANSACTIONS);
@@ -202,8 +349,11 @@
   function addTransaction(data) {
     const tx = normalizeTransaction(data);
     transactions.unshift(tx);
+    lastAddedId = tx.id;
     saveTransactions();
     renderAll();
+    lastAddedId = null;
+    triggerTransactionFeedback(tx);
     return tx;
   }
 
@@ -322,10 +472,6 @@
         addTransaction(normalized);
         el.aiInputText.value = '';
         el.aiPreviewCard.classList.add('hidden');
-        showToast(
-          `Disimpan: ${normalized.deskripsi} (${formatRupiah(normalized.nominal)})`,
-          'success'
-        );
       } else {
         populatePreview(normalized);
         el.aiPreviewCard.classList.remove('hidden');
@@ -424,7 +570,7 @@ Teks transaksi: "${userText}"`;
 
   function handleAiConfirm(e) {
     e.preventDefault();
-    const tx = addTransaction({
+    addTransaction({
       tanggal: el.prevTanggal.value,
       tipe: el.prevTipe.value,
       deskripsi: el.prevDeskripsi.value,
@@ -434,7 +580,6 @@ Teks transaksi: "${userText}"`;
     });
     el.aiPreviewCard.classList.add('hidden');
     el.aiInputText.value = '';
-    showToast(`Transaksi "${tx.deskripsi}" disimpan.`, 'success');
   }
 
   function setAiLoading(loading) {
@@ -447,7 +592,7 @@ Teks transaksi: "${userText}"`;
   // --- Manual Input ---
   function handleManualSubmit(e) {
     e.preventDefault();
-    const tx = addTransaction({
+    addTransaction({
       tanggal: el.manTanggal.value,
       tipe: el.manTipe.value,
       deskripsi: el.manDeskripsi.value,
@@ -460,7 +605,6 @@ Teks transaksi: "${userText}"`;
     el.manNominal.value = '';
     el.manMetode.value = '';
     el.manTanggal.value = getTodayISO();
-    showToast(`Transaksi "${tx.deskripsi}" ditambahkan.`, 'success');
   }
 
   // --- Export & Import JSON ---
@@ -586,10 +730,615 @@ Teks transaksi: "${userText}"`;
     el.apiStatusDot.title = hasKey ? 'API Key tersimpan' : 'API Key belum diatur';
   }
 
+  // --- SPA Navigation & Input Mode ---
+  function switchPage(page) {
+    currentPage = page;
+    const pages = {
+      home: {
+        el: el.pageHome,
+        title: 'Home — Ringkasan Keuangan',
+        desc: 'Pantau arus kas, rank shinobi, dan grafik pengeluaranmu',
+        sub: 'Ringkasan Dashboard',
+      },
+      transactions: {
+        el: el.pageTransactions,
+        title: 'Transaksi & Analisis Bulan Ini',
+        desc: 'Catat transaksi dengan AI/Manual, analisis pola, dan kelola riwayat',
+        sub: 'Transaksi & Analisis',
+      },
+      affordability: {
+        el: el.pageAffordability,
+        title: 'Cek Pembelian AI',
+        desc: 'Evaluasi apakah rencana pembelianmu aman untuk saldo dan arus kas',
+        sub: 'Cek Pembelian AI',
+      },
+    };
+
+    const meta = pages[page] || pages.home;
+    Object.entries(pages).forEach(([key, cfg]) => {
+      const active = key === page;
+      cfg.el.classList.toggle('hidden', !active);
+      cfg.el.classList.toggle('active', active);
+    });
+
+    document.querySelectorAll('[data-page]').forEach((btn) => {
+      const active = btn.dataset.page === page;
+      btn.classList.toggle('active', active);
+      if (btn.hasAttribute('aria-selected')) {
+        btn.setAttribute('aria-selected', String(active));
+      }
+    });
+
+    el.pageHeaderTitle.textContent = meta.title;
+    el.pageHeaderDesc.textContent = meta.desc;
+    el.pageHeaderSubtitle.textContent = meta.sub;
+    hideChartTooltip();
+
+    if (page === 'home') {
+      requestAnimationFrame(renderCharts);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function switchInputMode(mode) {
+    const isAi = mode === 'ai';
+    el.tabInputAi.classList.toggle('active', isAi);
+    el.tabInputAi.setAttribute('aria-selected', String(isAi));
+    el.panelInputAi.classList.toggle('hidden', !isAi);
+
+    el.tabInputManual.classList.toggle('active', !isAi);
+    el.tabInputManual.setAttribute('aria-selected', String(!isAi));
+    el.panelInputManual.classList.toggle('hidden', isAi);
+  }
+
+  function goToAddTransaction() {
+    switchPage('transactions');
+    setTimeout(() => {
+      const focusTarget = !el.panelInputAi.classList.contains('hidden')
+        ? el.aiInputText
+        : el.manDeskripsi;
+      if (focusTarget) focusTarget.focus();
+    }, 120);
+  }
+
   // --- Rendering ---
   function renderAll() {
+    renderShinobiRank();
     renderSummary();
+    renderBudgetHpBars();
+    renderMissions();
+    renderSavingsMissions();
+    renderHomeRecentTransactions();
     renderTransactions();
+    if (currentPage === 'home') {
+      renderCharts();
+    }
+  }
+
+  function calculateStreakDays(list) {
+    if (!list.length) return 0;
+    const uniqueDates = new Set(list.map((t) => t.tanggal).filter(isValidDateISO));
+    const today = getTodayISO();
+    const yesterday = shiftISODate(today, -1);
+
+    let cursor = uniqueDates.has(today) ? today : uniqueDates.has(yesterday) ? yesterday : null;
+    if (!cursor) return 0;
+
+    let streak = 0;
+    while (uniqueDates.has(cursor)) {
+      streak++;
+      cursor = shiftISODate(cursor, -1);
+    }
+    return streak;
+  }
+
+  function getClaimedMissionExp() {
+    return Object.values(missionClaims).reduce((sum, val) => sum + (Number(val) || 0), 0);
+  }
+
+  function getCompletedSavingsExp() {
+    return (Array.isArray(savingsMissions) ? savingsMissions : []).reduce((sum, m) => {
+      if (m && m.current >= m.target) {
+        return sum + getSavingsRankInfo(m.target).exp;
+      }
+      return sum;
+    }, 0);
+  }
+
+  function renderShinobiRank() {
+    const streak = calculateStreakDays(transactions);
+    const exp =
+      transactions.length * 10 +
+      streak * 15 +
+      getClaimedMissionExp() +
+      getCompletedSavingsExp();
+
+    const tiers = [
+      { name: 'Genin', min: 0, max: 100, cls: '' },
+      { name: 'Chunin', min: 100, max: 250, cls: 'rank-chunin' },
+      { name: 'Jonin', min: 250, max: 500, cls: 'rank-jonin' },
+      { name: 'ANBU', min: 500, max: 1000, cls: 'rank-anbu' },
+      { name: 'Hokage', min: 1000, max: null, cls: 'rank-hokage' },
+    ];
+
+    let currentIdx = 0;
+    for (let i = tiers.length - 1; i >= 0; i--) {
+      if (exp >= tiers[i].min) {
+        currentIdx = i;
+        break;
+      }
+    }
+    const current = tiers[currentIdx];
+
+    const savedRankName = localStorage.getItem(STORAGE_KEYS.LAST_RANK);
+    const savedIdx = tiers.findIndex((t) => t.name === savedRankName);
+    if (savedIdx === -1) {
+      localStorage.setItem(STORAGE_KEYS.LAST_RANK, current.name);
+    } else if (rankReadyForAnimation && currentIdx > savedIdx) {
+      localStorage.setItem(STORAGE_KEYS.LAST_RANK, current.name);
+      showRankUpOverlay(tiers[savedIdx], current);
+    } else if (currentIdx < savedIdx) {
+      localStorage.setItem(STORAGE_KEYS.LAST_RANK, current.name);
+    }
+
+    el.rankBadge.textContent = current.name.toUpperCase();
+    el.rankBadge.className = `rank-badge ${current.cls}`.trim();
+    el.rankLevelText.textContent = `Rank Shinobi: ${current.name}`;
+    el.streakBadge.textContent = `⚡ ${streak} Hari Streak`;
+
+    if (el.sidebarRankBadge) {
+      el.sidebarRankBadge.textContent = current.name.toUpperCase();
+      el.sidebarRankBadge.className = `rank-badge ${current.cls}`.trim();
+    }
+    if (el.sidebarExpMini) {
+      el.sidebarExpMini.textContent = `${exp} EXP`;
+    }
+
+    if (current.max === null) {
+      el.rankExpText.textContent = `${exp} EXP (MAX)`;
+      el.rankProgressFill.style.width = '100%';
+    } else {
+      const pct = Math.min(
+        100,
+        Math.max(4, Math.round(((exp - current.min) / (current.max - current.min)) * 100))
+      );
+      el.rankExpText.textContent = `${exp} / ${current.max} EXP`;
+      el.rankProgressFill.style.width = `${pct}%`;
+    }
+  }
+
+  function showRankUpOverlay(oldTier, newTier) {
+    el.rankUpOldBadge.textContent = oldTier.name.toUpperCase();
+    el.rankUpOldBadge.className = `rank-badge ${oldTier.cls}`.trim();
+    el.rankUpNewBadge.textContent = newTier.name.toUpperCase();
+    el.rankUpNewBadge.className = `rank-badge rankup-new-badge ${newTier.cls}`.trim();
+    el.rankUpDesc.textContent = `Selamat! Disiplin keuanganmu meningkat dari ${oldTier.name} menjadi ${newTier.name}.`;
+
+    el.rankUpConfetti.innerHTML = '';
+    const colors = ['#38bdf8', '#7dd3fc', '#e0f2fe', '#22c55e', '#fbbf24'];
+    for (let i = 0; i < 28; i++) {
+      const piece = document.createElement('span');
+      piece.className = 'confetti-spark';
+      const angle = (Math.PI * 2 * i) / 28 + (Math.random() * 0.25 - 0.12);
+      const dist = 90 + Math.random() * 140;
+      piece.style.background = colors[i % colors.length];
+      piece.style.setProperty('--cx', `${Math.round(Math.cos(angle) * dist)}px`);
+      piece.style.setProperty('--cy', `${Math.round(Math.sin(angle) * dist)}px`);
+      piece.style.setProperty('--cr', `${Math.round(Math.random() * 360)}deg`);
+      el.rankUpConfetti.appendChild(piece);
+    }
+
+    el.rankUpOverlay.classList.remove('hidden');
+  }
+
+  function closeRankUpOverlay() {
+    el.rankUpOverlay.classList.add('hidden');
+  }
+
+  // --- Budget HP Bars ---
+  function getCurrentMonthSpentByCategory() {
+    const currentMonth = getTodayISO().slice(0, 7);
+    const spent = {};
+    transactions.forEach((tx) => {
+      if (tx.tipe === 'pengeluaran' && tx.tanggal.startsWith(currentMonth)) {
+        spent[tx.kategori] = (spent[tx.kategori] || 0) + tx.nominal;
+      }
+    });
+    return spent;
+  }
+
+  function renderBudgetHpBars() {
+    const spentByCat = getCurrentMonthSpentByCategory();
+    const activeCats = EXPENSE_CATEGORIES.filter((cat) => Number(budgets[cat]) > 0);
+
+    if (activeCats.length === 0) {
+      el.budgetHpList.innerHTML = `
+        <div class="empty-state" style="grid-column: 1 / -1; padding: 20px 10px;">
+          <p>Belum ada budget kategori yang diatur.</p>
+          <span>Klik "Atur Budget" untuk mengaktifkan HP Bar pengeluaran bulananmu.</span>
+        </div>
+      `;
+      return;
+    }
+
+    el.budgetHpList.innerHTML = activeCats
+      .map((cat) => {
+        const limit = Number(budgets[cat]) || 0;
+        const spent = spentByCat[cat] || 0;
+        const remaining = limit - spent;
+        const hpPct = Math.max(0, Math.min(100, Math.round((remaining / limit) * 100)));
+
+        let stateClass = 'hp-safe';
+        let statusText = `${hpPct}% HP`;
+        if (remaining < 0) {
+          stateClass = 'hp-critical';
+          statusText = 'OVER BUDGET!';
+        } else if (hpPct < 20) {
+          stateClass = 'hp-critical';
+          statusText = `${hpPct}% KRITIS`;
+        } else if (hpPct <= 50) {
+          stateClass = 'hp-warn';
+          statusText = `${hpPct}% WASPADA`;
+        }
+
+        const cardCrit = stateClass === 'hp-critical' ? ' hp-card-critical' : '';
+        return `
+          <div class="budget-hp-card${cardCrit}">
+            <div class="budget-hp-top">
+              <span class="budget-cat-name">${escapeHtml(cat)}</span>
+              <span class="budget-hp-tag ${stateClass}">${statusText}</span>
+            </div>
+            <div class="hp-bar-track" aria-hidden="true">
+              <div class="hp-bar-fill ${stateClass}" style="width: ${hpPct}%;"></div>
+            </div>
+            <div class="budget-hp-meta mono">
+              <span>Sisa: ${escapeHtml(formatRupiah(remaining))}</span>
+              <span>/ ${escapeHtml(formatRupiah(limit))}</span>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+  }
+
+  function openBudgetModal() {
+    el.budgetInputsWrap.innerHTML = EXPENSE_CATEGORIES.map((cat) => {
+      const val = Number(budgets[cat]) || '';
+      return `
+        <div class="field">
+          <label>${escapeHtml(cat)}</label>
+          <input
+            type="number"
+            min="0"
+            step="10000"
+            data-budget-cat="${escapeHtml(cat)}"
+            value="${val}"
+            placeholder="0 (bebas)"
+          />
+        </div>
+      `;
+    }).join('');
+    el.budgetModal.classList.remove('hidden');
+  }
+
+  function closeBudgetModal() {
+    el.budgetModal.classList.add('hidden');
+  }
+
+  function fillDefaultBudgetInputs() {
+    const defaults = {
+      'Makanan & Minuman': 800000,
+      Transportasi: 300000,
+      'Kuliah/Pendidikan': 400000,
+      Hiburan: 250000,
+      Utilitas: 350000,
+      Lainnya: 300000,
+    };
+    el.budgetInputsWrap.querySelectorAll('input[data-budget-cat]').forEach((inp) => {
+      const cat = inp.dataset.budgetCat;
+      if (defaults[cat]) inp.value = defaults[cat];
+    });
+  }
+
+  function handleSaveBudgets(e) {
+    e.preventDefault();
+    const next = {};
+    el.budgetInputsWrap.querySelectorAll('input[data-budget-cat]').forEach((inp) => {
+      const cat = inp.dataset.budgetCat;
+      const val = Math.max(0, Math.round(Number(inp.value) || 0));
+      if (val > 0) next[cat] = val;
+    });
+    budgets = next;
+    saveJsonStorage(STORAGE_KEYS.BUDGETS, budgets);
+    closeBudgetModal();
+    renderAll();
+    showToast('Budget kategori (HP Bar) disimpan!', 'success');
+  }
+
+  // --- Misi Harian & Mingguan (+EXP) ---
+  function getISOWeekKey(isoDate) {
+    const d = new Date(`${isoDate}T00:00:00`);
+    const dayNum = d.getDay() || 7;
+    d.setDate(d.getDate() + 4 - dayNum);
+    const yearStart = new Date(d.getFullYear(), 0, 1);
+    const weekNo = Math.ceil(((d - yearStart) / 86400000 + 1) / 7);
+    return `${d.getFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+  }
+
+  function getWeekDateRange(isoDate) {
+    const d = new Date(`${isoDate}T00:00:00`);
+    const day = d.getDay() || 7;
+    const monday = new Date(d);
+    monday.setDate(d.getDate() - (day - 1));
+    const sunday = new Date(monday);
+    sunday.setDate(monday.getDate() + 6);
+    const toISO = (dt) => {
+      const offset = dt.getTimezoneOffset() * 60000;
+      return new Date(dt.getTime() - offset).toISOString().slice(0, 10);
+    };
+    return { start: toISO(monday), end: toISO(sunday) };
+  }
+
+  function evaluateMissions() {
+    const today = getTodayISO();
+    const weekKey = getISOWeekKey(today);
+    const { start: weekStart, end: weekEnd } = getWeekDateRange(today);
+
+    const todayTxCount = transactions.filter((t) => t.tanggal === today).length;
+    const weekTxs = transactions.filter((t) => t.tanggal >= weekStart && t.tanggal <= weekEnd);
+    const weekTxCount = weekTxs.length;
+
+    // 3 days without Hiburan / coffee
+    const last3Days = new Set([today, shiftISODate(today, -1), shiftISODate(today, -2)]);
+    const hasTemptation = transactions.some((t) => {
+      if (!last3Days.has(t.tanggal) || t.tipe !== 'pengeluaran') return false;
+      const isHiburan = t.kategori === 'Hiburan';
+      const isCoffee = /\b(kopi|coffee|boba|latte|espresso|matcha)\b/i.test(t.deskripsi || '');
+      return isHiburan || isCoffee;
+    });
+    const noTemptationDone = transactions.length > 0 && !hasTemptation;
+
+    // Weekly spending below weekly budget proportion
+    const totalMonthlyBudget = Object.values(budgets).reduce((s, v) => s + (Number(v) || 0), 0);
+    const weeklyBudget = Math.round(totalMonthlyBudget / 4);
+    const weekSpent = weekTxs
+      .filter((t) => t.tipe === 'pengeluaran')
+      .reduce((s, t) => s + t.nominal, 0);
+    const underBudgetDone = totalMonthlyBudget > 0 && weekTxCount > 0 && weekSpent <= weeklyBudget;
+
+    return [
+      {
+        id: 'daily_log_1',
+        period: 'HARIAN',
+        periodKey: today,
+        title: 'Catat 1 transaksi hari ini',
+        desc: 'Jaga konsistensi catatan keuanganmu setiap hari.',
+        exp: 15,
+        current: Math.min(1, todayTxCount),
+        target: 1,
+        progressLabel: `${Math.min(1, todayTxCount)} / 1 transaksi`,
+        completed: todayTxCount >= 1,
+      },
+      {
+        id: 'daily_no_hiburan_3d',
+        period: 'HARIAN',
+        periodKey: today,
+        title: '3 hari tanpa Hiburan / jajan kopi',
+        desc: 'Tahan godaan jajan kopi & kategori Hiburan selama 3 hari terakhir.',
+        exp: 50,
+        current: noTemptationDone ? 3 : 0,
+        target: 3,
+        progressLabel: noTemptationDone ? '3 / 3 hari bersih' : 'Terdeteksi Hiburan/kopi atau belum ada data',
+        completed: noTemptationDone,
+      },
+      {
+        id: 'weekly_log_5',
+        period: 'MINGGUAN',
+        periodKey: weekKey,
+        title: 'Catat 5 transaksi minggu ini',
+        desc: 'Catat minimal 5 aktivitas pemasukan atau pengeluaran pekan ini.',
+        exp: 40,
+        current: Math.min(5, weekTxCount),
+        target: 5,
+        progressLabel: `${Math.min(5, weekTxCount)} / 5 transaksi`,
+        completed: weekTxCount >= 5,
+      },
+      {
+        id: 'weekly_under_budget',
+        period: 'MINGGUAN',
+        periodKey: weekKey,
+        title: 'Pengeluaran minggu ini di bawah budget',
+        desc:
+          totalMonthlyBudget > 0
+            ? `Batas mingguan: ${formatRupiah(weeklyBudget)} (Terpakai: ${formatRupiah(weekSpent)})`
+            : 'Atur minimal 1 budget kategori untuk mengaktifkan misi ini.',
+        exp: 60,
+        current: underBudgetDone ? 1 : 0,
+        target: 1,
+        progressLabel: underBudgetDone ? 'Terkendali ✓' : totalMonthlyBudget > 0 ? 'Belum memenuhi' : 'Budget belum diatur',
+        completed: underBudgetDone,
+      },
+    ];
+  }
+
+  function renderMissions() {
+    const missions = evaluateMissions();
+    el.missionsList.innerHTML = missions
+      .map((m) => {
+        const claimKey = `${m.id}:${m.periodKey}`;
+        const isClaimed = Boolean(missionClaims[claimKey]);
+        const pct = Math.min(100, Math.round((m.current / m.target) * 100));
+
+        let btnHtml = `<button type="button" class="btn btn-ghost btn-sm" disabled>Belum Selesai</button>`;
+        if (isClaimed) {
+          btnHtml = `<button type="button" class="btn btn-ghost btn-sm" disabled>Diklaim ✓</button>`;
+        } else if (m.completed) {
+          btnHtml = `<button type="button" class="btn btn-primary btn-sm btn-claim-mission" data-claim-key="${escapeHtml(
+            claimKey
+          )}" data-exp="${m.exp}" data-title="${escapeHtml(m.title)}">Klaim EXP</button>`;
+        }
+
+        return `
+          <div class="mission-card">
+            <div class="mission-top">
+              <div>
+                <div class="mission-tags">
+                  <span class="mission-period-tag">${m.period}</span>
+                  <span class="mission-exp-tag">+${m.exp} EXP</span>
+                </div>
+                <div class="mission-title">${escapeHtml(m.title)}</div>
+              </div>
+              ${btnHtml}
+            </div>
+            <p class="mission-desc">${escapeHtml(m.desc)}</p>
+            <div class="mission-progress-wrap">
+              <div class="hp-bar-track" aria-hidden="true">
+                <div class="hp-bar-fill hp-safe" style="width: ${pct}%;"></div>
+              </div>
+              <span class="mission-progress-text mono">${escapeHtml(m.progressLabel)}</span>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+  }
+
+  function claimMissionExp(claimKey, expAmount, title) {
+    if (!claimKey || missionClaims[claimKey]) return;
+    missionClaims[claimKey] = expAmount;
+    saveJsonStorage(STORAGE_KEYS.MISSION_CLAIMS, missionClaims);
+    renderMissions();
+    renderShinobiRank();
+    showToast(`⚡ +${expAmount} EXP diklaim dari "${title}"!`, 'success');
+  }
+
+  // --- Target Tabungan Misi (Rank D - S) ---
+  function getSavingsRankInfo(target) {
+    if (target < 200000) return { rank: 'D', exp: 25 };
+    if (target <= 500000) return { rank: 'C', exp: 45 };
+    if (target <= 2000000) return { rank: 'B', exp: 80 };
+    if (target <= 5000000) return { rank: 'A', exp: 130 };
+    return { rank: 'S', exp: 200 };
+  }
+
+  function handleAddSavingsMission(e) {
+    e.preventDefault();
+    const title = el.savingsTitle.value.trim();
+    const target = Math.max(1000, Math.round(Number(el.savingsTarget.value) || 0));
+    if (!title || target <= 0) return;
+
+    savingsMissions.unshift({
+      id: generateId(),
+      title,
+      target,
+      current: 0,
+    });
+    saveJsonStorage(STORAGE_KEYS.SAVINGS_MISSIONS, savingsMissions);
+    el.savingsTitle.value = '';
+    el.savingsTarget.value = '';
+    renderSavingsMissions();
+    renderShinobiRank();
+    const info = getSavingsRankInfo(target);
+    showToast(`Misi Rank ${info.rank} "${title}" dibuat!`, 'success');
+  }
+
+  function handleSavingsListClick(e) {
+    const addBtn = e.target.closest('.btn-add-savings');
+    if (addBtn) {
+      const id = addBtn.dataset.id;
+      const card = addBtn.closest('.savings-card');
+      const input = card?.querySelector('.savings-add-input');
+      const amount = Math.round(Number(input?.value) || 0);
+      if (amount <= 0) {
+        showToast('Masukkan nominal tabungan yang valid.', 'error');
+        return;
+      }
+      const mission = savingsMissions.find((m) => m.id === id);
+      if (!mission) return;
+
+      const wasDone = mission.current >= mission.target;
+      mission.current = Math.min(mission.target, mission.current + amount);
+      saveJsonStorage(STORAGE_KEYS.SAVINGS_MISSIONS, savingsMissions);
+      renderSavingsMissions();
+      renderShinobiRank();
+
+      if (!wasDone && mission.current >= mission.target) {
+        const info = getSavingsRankInfo(mission.target);
+        showToast(`🏆 Misi Rank ${info.rank} "${mission.title}" selesai! +${info.exp} EXP!`, 'success');
+      } else {
+        showToast(`Tabungan "${mission.title}" bertambah ${formatRupiah(amount)}.`, 'success');
+      }
+      return;
+    }
+
+    const delBtn = e.target.closest('.btn-del-savings');
+    if (delBtn) {
+      const id = delBtn.dataset.id;
+      if (id && confirm('Hapus target tabungan ini?')) {
+        savingsMissions = savingsMissions.filter((m) => m.id !== id);
+        saveJsonStorage(STORAGE_KEYS.SAVINGS_MISSIONS, savingsMissions);
+        renderSavingsMissions();
+        renderShinobiRank();
+      }
+    }
+  }
+
+  function renderSavingsMissions() {
+    if (!Array.isArray(savingsMissions) || savingsMissions.length === 0) {
+      el.savingsList.innerHTML = `
+        <div class="empty-state" style="padding: 20px 10px;">
+          <p>Belum ada target tabungan.</p>
+          <span>Buat target di atas untuk memulai misi Rank D–S!</span>
+        </div>
+      `;
+      return;
+    }
+
+    el.savingsList.innerHTML = savingsMissions
+      .map((m) => {
+        const info = getSavingsRankInfo(m.target);
+        const pct = Math.min(100, Math.round((m.current / m.target) * 100));
+        const isDone = m.current >= m.target;
+
+        return `
+          <div class="savings-card">
+            <div class="savings-top">
+              <div>
+                <div class="mission-tags">
+                  <span class="mission-rank-badge mrank-${info.rank}">RANK ${info.rank}</span>
+                  <span class="mission-exp-tag">+${info.exp} EXP</span>
+                </div>
+                <div class="savings-title">${escapeHtml(m.title)}</div>
+              </div>
+              <button type="button" class="btn-delete btn-del-savings" data-id="${escapeHtml(m.id)}" title="Hapus target">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="3 6 5 6 21 6" />
+                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                </svg>
+              </button>
+            </div>
+            <div class="hp-bar-track" aria-hidden="true">
+              <div class="hp-bar-fill hp-safe" style="width: ${pct}%;"></div>
+            </div>
+            <div class="mission-footer">
+              <span class="mission-progress-text mono">${escapeHtml(formatRupiah(m.current))} / ${escapeHtml(
+          formatRupiah(m.target)
+        )} (${pct}%)</span>
+              ${
+                isDone
+                  ? `<span class="savings-complete-pill">SELESAI ✓ (+${info.exp} EXP)</span>`
+                  : `<div class="savings-actions-row">
+                      <input type="number" class="savings-add-input" min="1000" step="5000" placeholder="+ Nominal" />
+                      <button type="button" class="btn btn-secondary btn-sm btn-add-savings" data-id="${escapeHtml(
+                        m.id
+                      )}">+ Nabung</button>
+                    </div>`
+              }
+            </div>
+          </div>
+        `;
+      })
+      .join('');
   }
 
   function renderSummary() {
@@ -611,6 +1360,91 @@ Teks transaksi: "${userText}"`;
     el.netBalance.classList.toggle('text-expense', net < 0);
     el.netBalance.classList.toggle('text-income', net > 0);
     el.txCountBadge.textContent = `${transactions.length} transaksi`;
+  }
+
+  function getCategoryVisual(kategori) {
+    const map = {
+      'Makanan & Minuman': { icon: '🍜', cls: 'cat-food' },
+      Transportasi: { icon: '⚡', cls: 'cat-transport' },
+      'Kuliah/Pendidikan': { icon: '📚', cls: 'cat-edu' },
+      Hiburan: { icon: '🎮', cls: 'cat-fun' },
+      Utilitas: { icon: '💡', cls: 'cat-util' },
+      Pendapatan: { icon: '💰', cls: 'cat-income' },
+      Lainnya: { icon: '📦', cls: 'cat-other' },
+    };
+    return map[kategori] || map.Lainnya;
+  }
+
+  function formatGroupDateHeader(isoDate) {
+    const today = getTodayISO();
+    const yesterday = shiftISODate(today, -1);
+    if (isoDate === today) return 'Hari Ini';
+    if (isoDate === yesterday) return 'Kemarin';
+    if (!isValidDateISO(isoDate)) return isoDate;
+
+    const dateObj = new Date(`${isoDate}T00:00:00`);
+    return new Intl.DateTimeFormat('id-ID', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    }).format(dateObj);
+  }
+
+  function buildTxCardHtml(tx, includeDelete = true) {
+    const isIncome = tx.tipe === 'pemasukan';
+    const sign = isIncome ? '+' : '-';
+    const amountClass = isIncome ? 'text-income' : 'text-expense';
+    const visual = getCategoryVisual(tx.kategori);
+    const highlightClass = tx.id === lastAddedId ? ' tx-new-highlight' : '';
+
+    return `
+      <article class="tx-card${highlightClass}">
+        <div class="tx-card-left">
+          <div class="tx-cat-icon ${visual.cls}" aria-hidden="true">${visual.icon}</div>
+          <div class="tx-info">
+            <div class="tx-desc">${escapeHtml(tx.deskripsi)}</div>
+            <div class="tx-meta">
+              <span>${escapeHtml(tx.kategori)}</span>
+              <span class="tx-method-chip">${escapeHtml(tx.metode_bayar)}</span>
+              <span class="mono">${escapeHtml(formatDateID(tx.tanggal))}</span>
+            </div>
+          </div>
+        </div>
+        <div class="tx-card-right">
+          <div class="tx-amount mono ${amountClass}">${sign} ${escapeHtml(formatRupiah(tx.nominal))}</div>
+          ${
+            includeDelete
+              ? `<button type="button" class="btn-delete" data-id="${escapeHtml(tx.id)}" title="Hapus transaksi" aria-label="Hapus transaksi">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="3 6 5 6 21 6" />
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                    <path d="M10 11v6M14 11v6" />
+                    <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+                  </svg>
+                </button>`
+              : ''
+          }
+        </div>
+      </article>
+    `;
+  }
+
+  function renderHomeRecentTransactions() {
+    const sorted = [...transactions]
+      .sort((a, b) => {
+        if (b.tanggal !== a.tanggal) return b.tanggal.localeCompare(a.tanggal);
+        return (b.createdAt || 0) - (a.createdAt || 0);
+      })
+      .slice(0, 5);
+
+    if (sorted.length === 0) {
+      el.homeRecentList.innerHTML =
+        '<div class="empty-state"><p>Belum ada transaksi.</p><span>Buka halaman Transaksi untuk mulai mencatat.</span></div>';
+      return;
+    }
+
+    el.homeRecentList.innerHTML = sorted.map((tx) => buildTxCardHtml(tx, false)).join('');
   }
 
   function renderTransactions() {
@@ -639,39 +1473,435 @@ Teks transaksi: "${userText}"`;
         : `Menampilkan ${filtered.length} dari ${transactions.length} transaksi`;
 
     if (filtered.length === 0) {
-      el.txTableBody.innerHTML = '';
+      el.txHistoryList.innerHTML = '';
       el.emptyState.classList.remove('hidden');
       return;
     }
 
     el.emptyState.classList.add('hidden');
-    el.txTableBody.innerHTML = filtered
-      .map((tx) => {
-        const isIncome = tx.tipe === 'pemasukan';
-        const sign = isIncome ? '+' : '-';
-        const amountClass = isIncome ? 'text-income' : 'text-expense';
 
+    const groups = new Map();
+    filtered.forEach((tx) => {
+      const key = tx.tanggal || 'Lainnya';
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(tx);
+    });
+
+    const sectionsHtml = [];
+    groups.forEach((items, dateKey) => {
+      const cardsHtml = items.map((tx) => buildTxCardHtml(tx, true)).join('');
+      sectionsHtml.push(`
+        <div class="tx-date-group">
+          <div class="tx-date-header">
+            <span>${escapeHtml(formatGroupDateHeader(dateKey))}</span>
+            <span class="tx-date-count">${items.length} transaksi</span>
+          </div>
+          ${cardsHtml}
+        </div>
+      `);
+    });
+
+    el.txHistoryList.innerHTML = sectionsHtml.join('');
+  }
+
+  // --- HTML5 Canvas Charts ---
+  function setupHiDPICanvas(canvas) {
+    const rect = canvas.getBoundingClientRect();
+    const width = Math.max(120, Math.floor(rect.width));
+    const height = Math.max(120, Math.floor(rect.height));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = width * dpr;
+    canvas.height = height * dpr;
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, width, height };
+  }
+
+  function renderCharts() {
+    renderCategoryDonutChart();
+    renderIncomeExpenseBarChart();
+  }
+
+  function renderCategoryDonutChart() {
+    const canvas = el.donutChartCanvas;
+    if (!canvas) return;
+    const { ctx, width, height } = setupHiDPICanvas(canvas);
+    ctx.clearRect(0, 0, width, height);
+    donutHitboxes = [];
+
+    const currentMonth = getTodayISO().slice(0, 7);
+    const monthExpenses = transactions.filter(
+      (tx) => tx.tipe === 'pengeluaran' && tx.tanggal.startsWith(currentMonth)
+    );
+
+    const byCat = {};
+    let total = 0;
+    monthExpenses.forEach((tx) => {
+      byCat[tx.kategori] = (byCat[tx.kategori] || 0) + tx.nominal;
+      total += tx.nominal;
+    });
+
+    const palette = ['#38bdf8', '#f59e0b', '#a78bfa', '#ef4444', '#10b981', '#f472b6', '#94a3b8'];
+    const entries = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+
+    const cx = width / 2;
+    const cy = height / 2;
+    const outerR = Math.min(width, height) / 2 - 8;
+    const innerR = outerR * 0.6;
+
+    if (total === 0 || entries.length === 0) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
+      ctx.arc(cx, cy, innerR, 0, Math.PI * 2, true);
+      ctx.fillStyle = 'rgba(30, 58, 95, 0.45)';
+      ctx.fill();
+
+      ctx.fillStyle = '#7c93b0';
+      ctx.font = '600 12px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('Belum ada data', cx, cy);
+
+      el.donutLegend.innerHTML =
+        '<div class="panel-subtitle">Belum ada pengeluaran tercatat di bulan ini.</div>';
+      return;
+    }
+
+    let startAngle = -Math.PI / 2;
+    entries.forEach(([cat, val], idx) => {
+      const sliceAngle = (val / total) * Math.PI * 2;
+      const endAngle = startAngle + sliceAngle;
+      const color = palette[idx % palette.length];
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, outerR, startAngle, endAngle);
+      ctx.arc(cx, cy, innerR, endAngle, startAngle, true);
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+
+      donutHitboxes.push({
+        cx,
+        cy,
+        innerR,
+        outerR,
+        startAngle,
+        endAngle,
+        label: cat,
+        value: val,
+        pct: Math.round((val / total) * 100),
+      });
+
+      startAngle = endAngle;
+    });
+
+    // Center label
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '500 11px Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('Bulan Ini', cx, cy - 10);
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = '700 15px "Fredoka", sans-serif';
+    ctx.fillText(formatCompactRupiah(total), cx, cy + 9);
+
+    el.donutLegend.innerHTML = entries
+      .slice(0, 5)
+      .map(([cat, val], idx) => {
+        const pct = Math.round((val / total) * 100);
+        const color = palette[idx % palette.length];
         return `
-          <tr>
-            <td class="mono">${escapeHtml(formatDateID(tx.tanggal))}</td>
-            <td>${escapeHtml(tx.deskripsi)}</td>
-            <td><span class="cat-badge">${escapeHtml(tx.kategori)}</span></td>
-            <td><span class="method-text">${escapeHtml(tx.metode_bayar)}</span></td>
-            <td class="text-right mono ${amountClass}">${sign} ${escapeHtml(formatRupiah(tx.nominal))}</td>
-            <td class="text-center">
-              <button type="button" class="btn-delete" data-id="${escapeHtml(tx.id)}" title="Hapus transaksi" aria-label="Hapus transaksi">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="3 6 5 6 21 6" />
-                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                  <path d="M10 11v6M14 11v6" />
-                  <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
-                </svg>
-              </button>
-            </td>
-          </tr>
+          <div class="legend-row">
+            <div class="legend-left">
+              <span class="legend-dot" style="background:${color}"></span>
+              <span class="legend-label">${escapeHtml(cat)}</span>
+            </div>
+            <span class="legend-pct mono">${escapeHtml(formatCompactRupiah(val))} (${pct}%)</span>
+          </div>
         `;
       })
       .join('');
+  }
+
+  function renderIncomeExpenseBarChart() {
+    const canvas = el.barChartCanvas;
+    if (!canvas) return;
+    const { ctx, width, height } = setupHiDPICanvas(canvas);
+    ctx.clearRect(0, 0, width, height);
+    barHitboxes = [];
+
+    const currentMonth = getTodayISO().slice(0, 7);
+    const allStats = computeFinancialStats(transactions);
+    const monthStats = computeFinancialStats(
+      transactions.filter((tx) => tx.tanggal.startsWith(currentMonth))
+    );
+
+    if (el.barLegend) {
+      el.barLegend.innerHTML = `
+        <span class="bar-legend-item">
+          <span class="legend-dot" style="background:#22c55e"></span>
+          Pemasukan: <strong class="mono text-income">${escapeHtml(formatCompactRupiah(allStats.totalMasuk))}</strong>
+        </span>
+        <span class="bar-legend-item">
+          <span class="legend-dot" style="background:#ef4444"></span>
+          Pengeluaran: <strong class="mono text-expense">${escapeHtml(formatCompactRupiah(allStats.totalKeluar))}</strong>
+        </span>
+      `;
+    }
+
+    const groups = [
+      {
+        label: 'Keseluruhan',
+        bars: [
+          { name: 'Pemasukan (Total)', val: allStats.totalMasuk, color: '#22c55e' },
+          { name: 'Pengeluaran (Total)', val: allStats.totalKeluar, color: '#ef4444' },
+        ],
+      },
+      {
+        label: 'Bulan Ini',
+        bars: [
+          { name: 'Pemasukan (Bulan Ini)', val: monthStats.totalMasuk, color: '#22c55e' },
+          { name: 'Pengeluaran (Bulan Ini)', val: monthStats.totalKeluar, color: '#ef4444' },
+        ],
+      },
+    ];
+
+    const maxVal = Math.max(
+      1,
+      allStats.totalMasuk,
+      allStats.totalKeluar,
+      monthStats.totalMasuk,
+      monthStats.totalKeluar
+    );
+
+    const padTop = 26;
+    const padBottom = 32;
+    const padLeft = 14;
+    const padRight = 14;
+    const plotW = width - padLeft - padRight;
+    const plotH = height - padTop - padBottom;
+
+    // Horizontal grid lines
+    ctx.strokeStyle = 'rgba(30, 58, 95, 0.55)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 3; i++) {
+      const y = padTop + (plotH / 3) * i;
+      ctx.beginPath();
+      ctx.moveTo(padLeft, y);
+      ctx.lineTo(width - padRight, y);
+      ctx.stroke();
+    }
+
+    const groupWidth = plotW / groups.length;
+    const barWidth = Math.min(46, groupWidth * 0.28);
+    const barGap = 14;
+
+    groups.forEach((g, gIdx) => {
+      const groupCenter = padLeft + groupWidth * gIdx + groupWidth / 2;
+      const totalBarsW = barWidth * 2 + barGap;
+      const startX = groupCenter - totalBarsW / 2;
+
+      g.bars.forEach((b, bIdx) => {
+        const bx = startX + bIdx * (barWidth + barGap);
+        const bh = b.val > 0 ? Math.max(6, (b.val / maxVal) * plotH) : 3;
+        const by = padTop + plotH - bh;
+
+        ctx.fillStyle = b.color;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, barWidth, bh, [6, 6, 0, 0]);
+        ctx.fill();
+
+        // Direct nominal label above bar in Fredoka
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '600 11px "Fredoka", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(formatCompactRupiah(b.val), bx + barWidth / 2, by - 7);
+
+        barHitboxes.push({
+          x: bx,
+          y: by,
+          w: barWidth,
+          h: bh,
+          label: b.name,
+          value: b.val,
+        });
+      });
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '700 12px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(g.label, groupCenter, height - 10);
+    });
+  }
+
+  function handleDonutHover(e) {
+    const rect = el.donutChartCanvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    for (const seg of donutHitboxes) {
+      const dx = x - seg.cx;
+      const dy = y - seg.cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist < seg.innerR || dist > seg.outerR) continue;
+
+      let angle = Math.atan2(dy, dx);
+      if (angle < -Math.PI / 2) angle += Math.PI * 2;
+      if (angle >= seg.startAngle && angle <= seg.endAngle) {
+        showChartTooltip(
+          e.clientX,
+          e.clientY,
+          `<strong>${escapeHtml(seg.label)}</strong><br/>${escapeHtml(formatRupiah(seg.value))} (${seg.pct}%)`
+        );
+        return;
+      }
+    }
+    hideChartTooltip();
+  }
+
+  function handleBarHover(e) {
+    const rect = el.barChartCanvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    for (const bar of barHitboxes) {
+      if (x >= bar.x && x <= bar.x + bar.w && y >= bar.y && y <= bar.y + bar.h) {
+        showChartTooltip(
+          e.clientX,
+          e.clientY,
+          `<strong>${escapeHtml(bar.label)}</strong><br/>${escapeHtml(formatRupiah(bar.value))}`
+        );
+        return;
+      }
+    }
+    hideChartTooltip();
+  }
+
+  function showChartTooltip(clientX, clientY, html) {
+    el.chartTooltip.innerHTML = html;
+    el.chartTooltip.classList.remove('hidden');
+    el.chartTooltip.style.left = `${Math.min(window.innerWidth - 190, clientX + 12)}px`;
+    el.chartTooltip.style.top = `${Math.max(12, clientY - 46)}px`;
+  }
+
+  function hideChartTooltip() {
+    el.chartTooltip.classList.add('hidden');
+  }
+
+  function formatCompactRupiah(amount) {
+    if (amount >= 1000000) return `Rp ${(amount / 1000000).toFixed(1)}jt`;
+    if (amount >= 1000) return `Rp ${Math.round(amount / 1000)}rb`;
+    return formatRupiah(amount);
+  }
+
+  // --- Micro-Interactions & Visual Feedback ---
+  function spawnChidoriRipple(target, event) {
+    const rect = target.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height);
+    const ripple = document.createElement('span');
+    ripple.className = 'chidori-ripple';
+    ripple.style.width = `${size}px`;
+    ripple.style.height = `${size}px`;
+    ripple.style.left = `${event.clientX - rect.left - size / 2}px`;
+    ripple.style.top = `${event.clientY - rect.top - size / 2}px`;
+    target.appendChild(ripple);
+    setTimeout(() => ripple.remove(), 500);
+  }
+
+  function triggerTransactionFeedback(tx) {
+    const isIncome = tx.tipe === 'pemasukan';
+    const pulseClass = isIncome ? 'value-pulse-income' : 'value-pulse-expense';
+    const targetValueEl = isIncome ? el.totalIncome : el.totalExpense;
+
+    [el.netBalance, targetValueEl].forEach((node) => {
+      node.classList.remove('value-pulse-income', 'value-pulse-expense');
+      void node.offsetWidth;
+      node.classList.add(pulseClass);
+    });
+
+    // Spawn subtle Chidori blue spark particles near balance card
+    const rect = el.netBalance.getBoundingClientRect();
+    const originX = rect.left + Math.min(rect.width * 0.4, 90);
+    const originY = rect.top + rect.height / 2;
+
+    for (let i = 0; i < 8; i++) {
+      const spark = document.createElement('span');
+      spark.className = 'chidori-spark';
+      const angle = (Math.PI * 2 * i) / 8 + (Math.random() * 0.4 - 0.2);
+      const dist = 28 + Math.random() * 34;
+      spark.style.left = `${originX}px`;
+      spark.style.top = `${originY}px`;
+      spark.style.setProperty('--dx', `${Math.round(Math.cos(angle) * dist)}px`);
+      spark.style.setProperty('--dy', `${Math.round(Math.sin(angle) * dist)}px`);
+      document.body.appendChild(spark);
+      setTimeout(() => spark.remove(), 580);
+    }
+
+    showChidoriSuccessPopup(tx);
+  }
+
+  function showChidoriSuccessPopup(tx) {
+    clearTimeout(chidoriPopupTimer);
+    clearTimeout(chidoriFadeTimer);
+
+    el.chidoriPopupTitle.textContent = '⚡ Berhasil! +10 EXP';
+    el.chidoriPopupSub.textContent = `${tx.deskripsi} • ${formatRupiah(tx.nominal)}`;
+
+    // Restart backdrop, card, radial bolts, and shake animations cleanly
+    el.chidoriPopup.classList.remove('hidden', 'fade-out');
+    const card = el.chidoriPopup.querySelector('.chidori-popup-card');
+    if (card) {
+      const cloned = card.cloneNode(true);
+      card.replaceWith(cloned);
+      el.chidoriPopupTitle = cloned.querySelector('#chidoriPopupTitle');
+      el.chidoriPopupSub = cloned.querySelector('#chidoriPopupSub');
+    }
+
+    const vignette = el.chidoriPopup.querySelector('.chidori-screen-vignette');
+    if (vignette) {
+      const clonedVig = vignette.cloneNode(true);
+      vignette.replaceWith(clonedVig);
+    }
+
+    // Spawn 18 radial 360-degree electric spark particles from behind Kakashi
+    const burstHost = el.chidoriPopup.querySelector('#chidoriBurstParticles');
+    if (burstHost) {
+      burstHost.innerHTML = '';
+      const count = 18;
+      for (let i = 0; i < count; i++) {
+        const p = document.createElement('span');
+        p.className = 'burst-particle';
+        const angle = (Math.PI * 2 * i) / count + (Math.random() * 0.32 - 0.16);
+        const dist = 68 + Math.random() * 68;
+        p.style.setProperty('--tx', `${Math.round(Math.cos(angle) * dist)}px`);
+        p.style.setProperty('--ty', `${Math.round(Math.sin(angle) * dist)}px`);
+        p.style.animationDelay = `${Math.round(Math.random() * 90)}ms`;
+        burstHost.appendChild(p);
+      }
+    }
+
+    chidoriFadeTimer = setTimeout(() => {
+      el.chidoriPopup.classList.add('fade-out');
+    }, 1650);
+
+    chidoriPopupTimer = setTimeout(() => {
+      hideChidoriSuccessPopup();
+    }, 2000);
+  }
+
+  function hideChidoriSuccessPopup() {
+    clearTimeout(chidoriPopupTimer);
+    clearTimeout(chidoriFadeTimer);
+    el.chidoriPopup.classList.add('hidden');
+    el.chidoriPopup.classList.remove('fade-out');
+  }
+
+  function shiftISODate(isoDate, days) {
+    const d = new Date(`${isoDate}T00:00:00`);
+    d.setDate(d.getDate() + days);
+    const offset = d.getTimezoneOffset() * 60000;
+    return new Date(d.getTime() - offset).toISOString().slice(0, 10);
   }
 
   // --- Utilities ---
@@ -705,16 +1935,6 @@ Teks transaksi: "${userText}"`;
   }
 
   // --- Asisten Keuangan AI ---
-  function switchAssistantTab(tab) {
-    const isAnalysis = tab === 'analysis';
-    el.tabBtnAnalysis.classList.toggle('active', isAnalysis);
-    el.tabBtnAnalysis.setAttribute('aria-selected', String(isAnalysis));
-    el.tabPanelAnalysis.classList.toggle('hidden', !isAnalysis);
-
-    el.tabBtnAfford.classList.toggle('active', !isAnalysis);
-    el.tabBtnAfford.setAttribute('aria-selected', String(!isAnalysis));
-    el.tabPanelAfford.classList.toggle('hidden', isAnalysis);
-  }
 
   function computeFinancialStats(list) {
     let totalMasuk = 0;
@@ -905,6 +2125,12 @@ Kembalikan HANYA objek JSON valid (tanpa markdown/tanda bintang) dengan struktur
       }
     `;
     el.analysisResult.classList.remove('hidden');
+    if (el.kakashiQuote) {
+      el.kakashiQuote.textContent =
+        stats.saldo >= 0
+          ? '"Yo. Arus kasmu masih terkendali dengan baik. Tetap tenang dan jaga konsistensinya."'
+          : '"Hmm, pengeluaran lebih besar dari pemasukan. Tidak perlu panik, atur ulang strategi bulan depan."';
+    }
   }
 
   async function handleRunAffordability(e) {
