@@ -75,6 +75,21 @@
     selectGeminiModel: document.getElementById('selectGeminiModel'),
     btnClearApiKey: document.getElementById('btnClearApiKey'),
 
+    tabBtnAnalysis: document.getElementById('tabBtnAnalysis'),
+    tabBtnAfford: document.getElementById('tabBtnAfford'),
+    tabPanelAnalysis: document.getElementById('tabPanelAnalysis'),
+    tabPanelAfford: document.getElementById('tabPanelAfford'),
+    btnRunAnalysis: document.getElementById('btnRunAnalysis'),
+    analysisSpinner: document.getElementById('analysisSpinner'),
+    analysisResult: document.getElementById('analysisResult'),
+    affordForm: document.getElementById('affordForm'),
+    affordItemName: document.getElementById('affordItemName'),
+    affordItemPrice: document.getElementById('affordItemPrice'),
+    affordPriority: document.getElementById('affordPriority'),
+    btnRunAfford: document.getElementById('btnRunAfford'),
+    affordSpinner: document.getElementById('affordSpinner'),
+    affordResult: document.getElementById('affordResult'),
+
     toastContainer: document.getElementById('toastContainer'),
   };
 
@@ -132,6 +147,12 @@
     // Export & Import JSON
     el.btnExportJson.addEventListener('click', handleExportJson);
     el.inputImportJson.addEventListener('change', handleImportJson);
+
+    // Asisten Keuangan AI Tabs & Actions
+    el.tabBtnAnalysis.addEventListener('click', () => switchAssistantTab('analysis'));
+    el.tabBtnAfford.addEventListener('click', () => switchAssistantTab('afford'));
+    el.btnRunAnalysis.addEventListener('click', handleRunAnalysis);
+    el.affordForm.addEventListener('submit', handleRunAffordability);
 
     // Settings Modal
     el.btnOpenSettings.addEventListener('click', openSettingsModal);
@@ -318,25 +339,10 @@
     }
   }
 
-  async function parseWithGemini(userText, apiKey, model) {
-    const today = getTodayISO();
+  async function callGeminiJson(prompt, apiKey, model, temperature = 0.1) {
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
       model
     )}:generateContent?key=${encodeURIComponent(apiKey)}`;
-
-    const prompt = `Kamu adalah asisten pencatat keuangan pribadi.
-Tugas: Ekstrak teks transaksi bahasa Indonesia berikut menjadi satu objek JSON terstruktur.
-Tanggal hari ini: ${today}
-
-Aturan field JSON:
-- "tanggal": format YYYY-MM-DD. Jika tidak disebut, gunakan "${today}". Jika disebut "kemarin", kurangi 1 hari dari "${today}".
-- "deskripsi": ringkasan singkat dan jelas dari transaksi (maksimal 6 kata).
-- "nominal": angka bulat positif dalam Rupiah (contoh: "25rb" -> 25000, "1,5jt" -> 1500000).
-- "tipe": hanya "pemasukan" atau "pengeluaran".
-- "kategori": pilih TEPAT SATU dari daftar berikut: ${CATEGORIES.join(', ')}.
-- "metode_bayar": metode pembayaran (contoh: "GoPay", "OVO", "Dana", "QRIS", "Transfer BCA", "Tunai"). Jika tidak disebut, isi "Tunai".
-
-Teks transaksi: "${userText}"`;
 
     const response = await fetch(endpoint, {
       method: 'POST',
@@ -344,7 +350,7 @@ Teks transaksi: "${userText}"`;
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }] }],
         generationConfig: {
-          temperature: 0.1,
+          temperature,
           responseMimeType: 'application/json',
         },
       }),
@@ -373,11 +379,31 @@ Teks transaksi: "${userText}"`;
       .replace(/```$/i, '')
       .trim();
 
+    const parsed = JSON.parse(cleaned);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new Error('Format JSON dari AI bukan objek.');
+    }
+    return parsed;
+  }
+
+  async function parseWithGemini(userText, apiKey, model) {
+    const today = getTodayISO();
+    const prompt = `Kamu adalah asisten pencatat keuangan pribadi.
+Tugas: Ekstrak teks transaksi bahasa Indonesia berikut menjadi satu objek JSON terstruktur.
+Tanggal hari ini: ${today}
+
+Aturan field JSON:
+- "tanggal": format YYYY-MM-DD. Jika tidak disebut, gunakan "${today}". Jika disebut "kemarin", kurangi 1 hari dari "${today}".
+- "deskripsi": ringkasan singkat dan jelas dari transaksi (maksimal 6 kata).
+- "nominal": angka bulat positif dalam Rupiah (contoh: "25rb" -> 25000, "1,5jt" -> 1500000).
+- "tipe": hanya "pemasukan" atau "pengeluaran".
+- "kategori": pilih TEPAT SATU dari daftar berikut: ${CATEGORIES.join(', ')}.
+- "metode_bayar": metode pembayaran (contoh: "GoPay", "OVO", "Dana", "QRIS", "Transfer BCA", "Tunai"). Jika tidak disebut, isi "Tunai".
+
+Teks transaksi: "${userText}"`;
+
     try {
-      const parsed = JSON.parse(cleaned);
-      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-        throw new Error('Format JSON bukan objek.');
-      }
+      const parsed = await callGeminiJson(prompt, apiKey, model, 0.1);
       if (!parsed.nominal || Number(parsed.nominal) <= 0) {
         throw new Error('Nominal tidak terdeteksi. Coba sertakan jumlah uang.');
       }
@@ -676,6 +702,375 @@ Teks transaksi: "${userText}"`;
       return crypto.randomUUID();
     }
     return `tx_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  }
+
+  // --- Asisten Keuangan AI ---
+  function switchAssistantTab(tab) {
+    const isAnalysis = tab === 'analysis';
+    el.tabBtnAnalysis.classList.toggle('active', isAnalysis);
+    el.tabBtnAnalysis.setAttribute('aria-selected', String(isAnalysis));
+    el.tabPanelAnalysis.classList.toggle('hidden', !isAnalysis);
+
+    el.tabBtnAfford.classList.toggle('active', !isAnalysis);
+    el.tabBtnAfford.setAttribute('aria-selected', String(!isAnalysis));
+    el.tabPanelAfford.classList.toggle('hidden', isAnalysis);
+  }
+
+  function computeFinancialStats(list) {
+    let totalMasuk = 0;
+    let totalKeluar = 0;
+    const byCategory = {};
+
+    list.forEach((tx) => {
+      if (tx.tipe === 'pemasukan') {
+        totalMasuk += tx.nominal;
+      } else {
+        totalKeluar += tx.nominal;
+        byCategory[tx.kategori] = (byCategory[tx.kategori] || 0) + tx.nominal;
+      }
+    });
+
+    const topCategories = Object.entries(byCategory)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([kategori, nominal]) => ({
+        kategori,
+        nominal,
+        persentase: totalKeluar > 0 ? Math.round((nominal / totalKeluar) * 100) : 0,
+      }));
+
+    return {
+      totalMasuk,
+      totalKeluar,
+      saldo: totalMasuk - totalKeluar,
+      topCategories,
+    };
+  }
+
+  async function handleRunAnalysis() {
+    const apiKey = getApiKey();
+    if (!apiKey) {
+      showToast('Masukkan Gemini API Key terlebih dahulu di Pengaturan.', 'error');
+      openSettingsModal();
+      return;
+    }
+
+    const range = document.querySelector('input[name="analysisRange"]:checked')?.value || 'month';
+    const currentMonth = getTodayISO().slice(0, 7);
+    const scopedTx =
+      range === 'month'
+        ? transactions.filter((tx) => tx.tanggal.startsWith(currentMonth))
+        : transactions;
+
+    if (scopedTx.length === 0) {
+      showToast(
+        range === 'month'
+          ? 'Belum ada transaksi di bulan ini untuk dianalisis.'
+          : 'Belum ada transaksi untuk dianalisis.',
+        'error'
+      );
+      return;
+    }
+
+    const stats = computeFinancialStats(scopedTx);
+    const compactTx = scopedTx.map((t) => ({
+      tanggal: t.tanggal,
+      tipe: t.tipe,
+      kategori: t.kategori,
+      nominal: t.nominal,
+      deskripsi: t.deskripsi,
+    }));
+
+    const rasioTabungan =
+      stats.totalMasuk > 0 ? Math.round((stats.saldo / stats.totalMasuk) * 100) : 0;
+
+    const prompt = `Kamu adalah perencana keuangan pribadi yang santai namun profesional.
+Analisis data transaksi berikut (${range === 'month' ? 'Bulan Ini: ' + currentMonth : 'Semua Transaksi'}).
+Ringkasan angka pasti:
+- Total Pemasukan: Rp ${stats.totalMasuk}
+- Total Pengeluaran: Rp ${stats.totalKeluar}
+- Surplus/Defisit: Rp ${stats.saldo}
+- Rasio Tabungan: ${rasioTabungan}%
+- 3 Kategori Pengeluaran Terbesar: ${JSON.stringify(stats.topCategories)}
+
+Data transaksi ringkas:
+${JSON.stringify(compactTx)}
+
+Kembalikan HANYA objek JSON valid (tanpa markdown/tanda bintang) dengan struktur persis:
+{
+  "ringkasan_teks": "1-2 kalimat evaluasi arus kas yang santai tapi profesional",
+  "kategori_terbesar": [
+    { "kategori": "nama kategori", "nominal": angka, "persentase": angka_bulat }
+  ],
+  "pola_waspada": ["poin pola pengeluaran yang perlu diwaspadai (1-3 poin, atau kosong jika aman)"],
+  "saran_hemat": ["2-3 saran penghematan realistis berdasarkan transaksi di atas"]
+}`;
+
+    setButtonLoading(el.btnRunAnalysis, el.analysisSpinner, true, 'Menganalisis...', 'Analisis AI');
+    try {
+      const result = await callGeminiJson(prompt, apiKey, getGeminiModel(), 0.3);
+      renderAnalysisResult(result, stats, rasioTabungan, range);
+    } catch (err) {
+      console.error('AI Analysis Error:', err);
+      showToast(err.message || 'Gagal menjalankan analisis AI.', 'error');
+    } finally {
+      setButtonLoading(el.btnRunAnalysis, el.analysisSpinner, false, 'Menganalisis...', 'Analisis AI');
+    }
+  }
+
+  function renderAnalysisResult(result, stats, rasioTabungan, range) {
+    const labelRange = range === 'month' ? 'Bulan Ini' : 'Semua Transaksi';
+    const summaryText = cleanPlainText(result.ringkasan_teks || 'Analisis arus kas berhasil dibuat.');
+    const topCats =
+      Array.isArray(result.kategori_terbesar) && result.kategori_terbesar.length > 0
+        ? result.kategori_terbesar.slice(0, 3)
+        : stats.topCategories;
+    const warnings = Array.isArray(result.pola_waspada) ? result.pola_waspada.filter(Boolean) : [];
+    const tips = Array.isArray(result.saran_hemat) ? result.saran_hemat.filter(Boolean) : [];
+
+    const selisihClass = stats.saldo >= 0 ? 'text-income' : 'text-expense';
+
+    el.analysisResult.innerHTML = `
+      <div class="ai-result-top">
+        <span class="ai-result-title">Ringkasan Analisis (${escapeHtml(labelRange)})</span>
+        <span class="card-badge">${stats.saldo >= 0 ? 'Surplus' : 'Defisit'}</span>
+      </div>
+      <p class="ai-summary-text">${escapeHtml(summaryText)}</p>
+
+      <div class="ai-metrics-row">
+        <div class="ai-metric-box">
+          <span class="ai-metric-label">Total Masuk</span>
+          <span class="ai-metric-value mono text-income">${escapeHtml(formatRupiah(stats.totalMasuk))}</span>
+        </div>
+        <div class="ai-metric-box">
+          <span class="ai-metric-label">Total Keluar</span>
+          <span class="ai-metric-value mono text-expense">${escapeHtml(formatRupiah(stats.totalKeluar))}</span>
+        </div>
+        <div class="ai-metric-box">
+          <span class="ai-metric-label">Surplus / Defisit</span>
+          <span class="ai-metric-value mono ${selisihClass}">${escapeHtml(formatRupiah(stats.saldo))}</span>
+        </div>
+        <div class="ai-metric-box">
+          <span class="ai-metric-label">Rasio Tabungan</span>
+          <span class="ai-metric-value mono">${rasioTabungan}%</span>
+        </div>
+      </div>
+
+      ${
+        topCats.length > 0
+          ? `
+        <div class="ai-section-block">
+          <h4>Kategori Pengeluaran Terbesar</h4>
+          <div class="ai-cat-list">
+            ${topCats
+              .map(
+                (c) => `
+              <div class="ai-cat-item">
+                <span>${escapeHtml(cleanPlainText(c.kategori))}</span>
+                <span class="mono">${escapeHtml(formatRupiah(Number(c.nominal) || 0))} (${Math.round(Number(c.persentase) || 0)}%)</span>
+              </div>
+            `
+              )
+              .join('')}
+          </div>
+        </div>
+      `
+          : ''
+      }
+
+      ${
+        warnings.length > 0
+          ? `
+        <div class="ai-section-block">
+          <h4>Pola yang Perlu Diwaspadai</h4>
+          <ul class="ai-list">
+            ${warnings.map((w) => `<li>${escapeHtml(cleanPlainText(w))}</li>`).join('')}
+          </ul>
+        </div>
+      `
+          : ''
+      }
+
+      ${
+        tips.length > 0
+          ? `
+        <div class="ai-section-block">
+          <h4>Saran Penghematan Realistis</h4>
+          <ul class="ai-list">
+            ${tips.map((t) => `<li>${escapeHtml(cleanPlainText(t))}</li>`).join('')}
+          </ul>
+        </div>
+      `
+          : ''
+      }
+    `;
+    el.analysisResult.classList.remove('hidden');
+  }
+
+  async function handleRunAffordability(e) {
+    e.preventDefault();
+    const apiKey = getApiKey();
+    if (!apiKey) {
+      showToast('Masukkan Gemini API Key terlebih dahulu di Pengaturan.', 'error');
+      openSettingsModal();
+      return;
+    }
+
+    const itemName = el.affordItemName.value.trim();
+    const itemPrice = Math.round(Number(el.affordItemPrice.value) || 0);
+    const priority = el.affordPriority.value;
+
+    if (!itemName || itemPrice <= 0) {
+      showToast('Lengkapi nama barang dan harga yang valid.', 'error');
+      return;
+    }
+
+    const currentMonth = getTodayISO().slice(0, 7);
+    const allStats = computeFinancialStats(transactions);
+    const monthStats = computeFinancialStats(
+      transactions.filter((tx) => tx.tanggal.startsWith(currentMonth))
+    );
+
+    const sisaSaldo = allStats.saldo - itemPrice;
+    const pctUsed =
+      allStats.saldo > 0 ? Math.round((itemPrice / allStats.saldo) * 100) : 100;
+
+    const prompt = `Kamu adalah penasihat keuangan pribadi yang jujur dan logis.
+Pengguna berencana membeli:
+- Barang/Rencana: "${itemName}"
+- Harga: Rp ${itemPrice}
+- Sifat: ${priority || 'Tidak ditentukan'}
+
+Kondisi keuangan pengguna saat ini:
+- Total Pemasukan Keseluruhan: Rp ${allStats.totalMasuk}
+- Total Pengeluaran Keseluruhan: Rp ${allStats.totalKeluar}
+- Saldo Bersih Saat Ini: Rp ${allStats.saldo}
+- Arus Kas Bulan Ini (${currentMonth}): Masuk Rp ${monthStats.totalMasuk}, Keluar Rp ${monthStats.totalKeluar}, Selisih Rp ${monthStats.saldo}
+- 3 Kategori Pengeluaran Terbesar Bulan Ini: ${JSON.stringify(monthStats.topCategories)}
+- Estimasi Sisa Saldo jika dibeli: Rp ${sisaSaldo} (${pctUsed}% dari saldo bersih saat ini)
+
+Berikan penilaian jujur dalam format JSON valid (tanpa markdown/tanda bintang):
+{
+  "status": "AMAN" atau "PERTIMBANGKAN" atau "TUNDA DULU",
+  "alasan": "penjelasan singkat dan logis berdasarkan arus kas bulan ini dan sisa saldo",
+  "saran_alternatif": ["2-3 saran alternatif praktis jika status bukan AMAN, atau array kosong jika AMAN"]
+}`;
+
+    setButtonLoading(
+      el.btnRunAfford,
+      el.affordSpinner,
+      true,
+      'Mengecek...',
+      'Cek Apakah Terjangkau?'
+    );
+    try {
+      const result = await callGeminiJson(prompt, apiKey, getGeminiModel(), 0.2);
+      renderAffordabilityResult(result, {
+        itemName,
+        itemPrice,
+        saldoSaatIni: allStats.saldo,
+        sisaSaldo,
+        pctUsed,
+      });
+    } catch (err) {
+      console.error('AI Affordability Error:', err);
+      showToast(err.message || 'Gagal mengecek kemampuan beli.', 'error');
+    } finally {
+      setButtonLoading(
+        el.btnRunAfford,
+        el.affordSpinner,
+        false,
+        'Mengecek...',
+        'Cek Apakah Terjangkau?'
+      );
+    }
+  }
+
+  function renderAffordabilityResult(result, ctx) {
+    const rawStatus = cleanPlainText(result.status || 'PERTIMBANGKAN').toUpperCase();
+    let statusLabel = 'PERTIMBANGKAN';
+    let statusClass = 'status-warn';
+
+    if (rawStatus.includes('AMAN')) {
+      statusLabel = 'AMAN';
+      statusClass = 'status-safe';
+    } else if (rawStatus.includes('TUNDA')) {
+      statusLabel = 'TUNDA DULU';
+      statusClass = 'status-danger';
+    }
+
+    const reason = cleanPlainText(result.alasan || '');
+    const alternatives = Array.isArray(result.saran_alternatif)
+      ? result.saran_alternatif.filter(Boolean)
+      : [];
+
+    const sisaClass = ctx.sisaSaldo >= 0 ? 'text-income' : 'text-expense';
+
+    el.affordResult.innerHTML = `
+      <div class="ai-result-top">
+        <span class="ai-result-title">Evaluasi: ${escapeHtml(ctx.itemName)} (${escapeHtml(formatRupiah(ctx.itemPrice))})</span>
+        <span class="status-badge ${statusClass}">${statusLabel}</span>
+      </div>
+
+      <div class="ai-metrics-row">
+        <div class="ai-metric-box">
+          <span class="ai-metric-label">Saldo Saat Ini</span>
+          <span class="ai-metric-value mono">${escapeHtml(formatRupiah(ctx.saldoSaatIni))}</span>
+        </div>
+        <div class="ai-metric-box">
+          <span class="ai-metric-label">Sisa Saldo Setelah Beli</span>
+          <span class="ai-metric-value mono ${sisaClass}">${escapeHtml(formatRupiah(ctx.sisaSaldo))}</span>
+        </div>
+        <div class="ai-metric-box">
+          <span class="ai-metric-label">Porsi Saldo Terpakai</span>
+          <span class="ai-metric-value mono">${ctx.saldoSaatIni > 0 ? `${ctx.pctUsed}%` : 'Saldo ≤ 0'}</span>
+        </div>
+        <div class="ai-metric-box">
+          <span class="ai-metric-label">Keputusan</span>
+          <span class="ai-metric-value">${statusLabel}</span>
+        </div>
+      </div>
+
+      ${
+        reason
+          ? `
+        <div class="ai-section-block">
+          <h4>Alasan Singkat</h4>
+          <p class="ai-summary-text">${escapeHtml(reason)}</p>
+        </div>
+      `
+          : ''
+      }
+
+      ${
+        statusLabel !== 'AMAN' && alternatives.length > 0
+          ? `
+        <div class="ai-section-block">
+          <h4>Saran Alternatif</h4>
+          <ul class="ai-list">
+            ${alternatives.map((alt) => `<li>${escapeHtml(cleanPlainText(alt))}</li>`).join('')}
+          </ul>
+        </div>
+      `
+          : ''
+      }
+    `;
+    el.affordResult.classList.remove('hidden');
+  }
+
+  function setButtonLoading(btn, spinner, loading, loadingText, idleText) {
+    btn.disabled = loading;
+    spinner.classList.toggle('hidden', !loading);
+    const label = btn.querySelector('.btn-text');
+    if (label) label.textContent = loading ? loadingText : idleText;
+  }
+
+  function cleanPlainText(str) {
+    return String(str || '')
+      .replace(/\*\*|__|`/g, '')
+      .replace(/^\s*#+\s*/gm, '')
+      .replace(/\s*\*\s*/g, ' ')
+      .trim();
   }
 
   function escapeHtml(str) {

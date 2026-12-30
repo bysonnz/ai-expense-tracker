@@ -230,6 +230,106 @@
         </div>
       </section>
 
+      <!-- Asisten Keuangan AI -->
+      <section class="panel assistant-panel" aria-label="Asisten Keuangan AI">
+        <div class="panel-header assistant-header">
+          <div class="panel-title-wrap">
+            <span class="ai-pill">🤖 Asisten AI</span>
+            <h2>Asisten Keuangan AI</h2>
+          </div>
+
+          <div class="tab-switcher" role="tablist" aria-label="Menu Asisten AI">
+            <button
+              type="button"
+              class="tab-btn active"
+              id="tabBtnAnalysis"
+              role="tab"
+              aria-selected="true"
+              aria-controls="tabPanelAnalysis"
+              data-tab="analysis"
+            >
+              Analisis
+            </button>
+            <button
+              type="button"
+              class="tab-btn"
+              id="tabBtnAfford"
+              role="tab"
+              aria-selected="false"
+              aria-controls="tabPanelAfford"
+              data-tab="afford"
+            >
+              Cek Pembelian
+            </button>
+          </div>
+        </div>
+
+        <!-- Tab 1: Analisis Pengeluaran AI -->
+        <div id="tabPanelAnalysis" class="tab-panel" role="tabpanel" aria-labelledby="tabBtnAnalysis">
+          <div class="assistant-controls">
+            <div class="range-group" role="radiogroup" aria-label="Rentang Data Analisis">
+              <label class="range-pill">
+                <input type="radio" name="analysisRange" value="month" checked />
+                <span>Bulan Ini</span>
+              </label>
+              <label class="range-pill">
+                <input type="radio" name="analysisRange" value="all" />
+                <span>Semua Transaksi</span>
+              </label>
+            </div>
+
+            <button type="button" class="btn btn-primary" id="btnRunAnalysis">
+              <span class="btn-text">Analisis AI</span>
+              <span class="spinner hidden" id="analysisSpinner" aria-hidden="true"></span>
+            </button>
+          </div>
+
+          <div id="analysisResult" class="ai-result-card hidden" aria-live="polite"></div>
+        </div>
+
+        <!-- Tab 2: Cek Kemampuan Beli AI -->
+        <div id="tabPanelAfford" class="tab-panel hidden" role="tabpanel" aria-labelledby="tabBtnAfford">
+          <form id="affordForm" class="afford-grid">
+            <div class="field field-wide">
+              <label for="affordItemName">Nama Barang / Rencana Pembelian</label>
+              <input
+                type="text"
+                id="affordItemName"
+                placeholder="Contoh: Sepatu lari baru atau Upgrade RAM 16GB"
+                required
+              />
+            </div>
+            <div class="field">
+              <label for="affordItemPrice">Harga (Rp)</label>
+              <input
+                type="number"
+                id="affordItemPrice"
+                min="1"
+                step="1"
+                placeholder="350000"
+                required
+              />
+            </div>
+            <div class="field">
+              <label for="affordPriority">Sifat Pembelian (Opsional)</label>
+              <select id="affordPriority">
+                <option value="">Tidak ditentukan</option>
+                <option value="Kebutuhan">Kebutuhan</option>
+                <option value="Keinginan">Keinginan</option>
+              </select>
+            </div>
+            <div class="afford-submit">
+              <button type="submit" class="btn btn-primary" id="btnRunAfford">
+                <span class="btn-text">Cek Apakah Terjangkau?</span>
+                <span class="spinner hidden" id="affordSpinner" aria-hidden="true"></span>
+              </button>
+            </div>
+          </form>
+
+          <div id="affordResult" class="ai-result-card hidden" aria-live="polite"></div>
+        </div>
+      </section>
+
       <!-- 5. Riwayat & Filter -->
       <section class="panel history-panel" aria-label="Riwayat Transaksi">
         <div class="history-header">
