@@ -40,10 +40,11 @@
   let savingsMissions = loadJsonStorage(STORAGE_KEYS.SAVINGS_MISSIONS, []);
   let lastAddedId = null;
   let currentPage = 'home';
+  let currentChartMode = 'area';
   let chidoriPopupTimer = null;
   let chidoriFadeTimer = null;
   let donutHitboxes = [];
-  let barHitboxes = [];
+  let areaHitboxes = [];
   let rankReadyForAnimation = false;
 
   // DOM Elements
@@ -53,14 +54,28 @@
     pageAffordability: document.getElementById('pageAffordability'),
     pageHeaderTitle: document.getElementById('pageHeaderTitle'),
     pageHeaderDesc: document.getElementById('pageHeaderDesc'),
-    pageHeaderSubtitle: document.getElementById('pageHeaderSubtitle'),
+    mobileTopTitle: document.getElementById('mobileTopTitle'),
+    topSearchInput: document.getElementById('topSearchInput'),
+    topbarRankText: document.getElementById('topbarRankText'),
+    topbarExpFill: document.getElementById('topbarExpFill'),
+    topbarExpRing: document.getElementById('topbarExpRing'),
+    navSideSettings: document.getElementById('navSideSettings'),
+    navBotSettings: document.getElementById('navBotSettings'),
     sidebarRankBadge: document.getElementById('sidebarRankBadge'),
     sidebarExpMini: document.getElementById('sidebarExpMini'),
+
+    budgetGaugeCircle: document.getElementById('budgetGaugeCircle'),
+    budgetGaugePct: document.getElementById('budgetGaugePct'),
+    budgetGaugeLabel: document.getElementById('budgetGaugeLabel'),
 
     netBalance: document.getElementById('netBalance'),
     totalIncome: document.getElementById('totalIncome'),
     totalExpense: document.getElementById('totalExpense'),
     txCountBadge: document.getElementById('txCountBadge'),
+    btnChartModeArea: document.getElementById('btnChartModeArea'),
+    btnChartModeDonut: document.getElementById('btnChartModeDonut'),
+    areaChartContainer: document.getElementById('areaChartContainer'),
+    donutChartContainer: document.getElementById('donutChartContainer'),
     donutChartCanvas: document.getElementById('donutChartCanvas'),
     donutLegend: document.getElementById('donutLegend'),
     barLegend: document.getElementById('barLegend'),
@@ -69,7 +84,6 @@
     homeRecentList: document.getElementById('homeRecentList'),
     btnGoToTransactions: document.getElementById('btnGoToTransactions'),
     btnHomeAddTx: document.getElementById('btnHomeAddTx'),
-    fabAddTx: document.getElementById('fabAddTx'),
 
     budgetHpList: document.getElementById('budgetHpList'),
     btnOpenBudgetModal: document.getElementById('btnOpenBudgetModal'),
@@ -188,7 +202,21 @@
 
     el.btnGoToTransactions.addEventListener('click', () => switchPage('transactions'));
     el.btnHomeAddTx.addEventListener('click', goToAddTransaction);
-    el.fabAddTx.addEventListener('click', goToAddTransaction);
+    el.navSideSettings.addEventListener('click', openSettingsModal);
+    el.navBotSettings.addEventListener('click', openSettingsModal);
+
+    // Topbar Quick Search syncs with Transactions filter
+    el.topSearchInput.addEventListener('input', () => {
+      el.searchInput.value = el.topSearchInput.value;
+      if (currentPage !== 'transactions' && el.topSearchInput.value.trim().length > 0) {
+        switchPage('transactions');
+      }
+      renderTransactions();
+    });
+
+    // Chart Mode Toggle (Area Trend vs Category Donut)
+    el.btnChartModeArea.addEventListener('click', () => switchChartMode('area'));
+    el.btnChartModeDonut.addEventListener('click', () => switchChartMode('donut'));
 
     // Budget HP Modal
     el.btnOpenBudgetModal.addEventListener('click', openBudgetModal);
@@ -256,7 +284,7 @@
 
     // Global Chidori Ripple on Buttons/Tabs/Chips/Nav
     document.addEventListener('click', (e) => {
-      const target = e.target.closest('.btn, .tab-btn, .chip, .nav-item, .bottom-nav-item');
+      const target = e.target.closest('.btn, .tab-btn, .chip, .nav-item, .bottom-nav-item, .topbar-icon-btn, .chart-mode-btn');
       if (!target || target.disabled) return;
       spawnChidoriRipple(target, e);
     });
@@ -267,7 +295,7 @@
     // Chart Hover Tooltips
     el.donutChartCanvas.addEventListener('mousemove', handleDonutHover);
     el.donutChartCanvas.addEventListener('mouseleave', hideChartTooltip);
-    el.barChartCanvas.addEventListener('mousemove', handleBarHover);
+    el.barChartCanvas.addEventListener('mousemove', handleAreaHover);
     el.barChartCanvas.addEventListener('mouseleave', hideChartTooltip);
 
     let resizeTimer = null;
@@ -771,13 +799,23 @@ Teks transaksi: "${userText}"`;
 
     el.pageHeaderTitle.textContent = meta.title;
     el.pageHeaderDesc.textContent = meta.desc;
-    el.pageHeaderSubtitle.textContent = meta.sub;
     hideChartTooltip();
 
     if (page === 'home') {
       requestAnimationFrame(renderCharts);
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function switchChartMode(mode) {
+    currentChartMode = mode;
+    const isArea = mode === 'area';
+    el.btnChartModeArea.classList.toggle('active', isArea);
+    el.btnChartModeDonut.classList.toggle('active', !isArea);
+    el.areaChartContainer.classList.toggle('hidden', !isArea);
+    el.donutChartContainer.classList.toggle('hidden', isArea);
+    hideChartTooltip();
+    requestAnimationFrame(renderCharts);
   }
 
   function switchInputMode(mode) {
@@ -886,6 +924,12 @@ Teks transaksi: "${userText}"`;
     el.rankLevelText.textContent = `Rank Shinobi: ${current.name}`;
     el.streakBadge.textContent = `⚡ ${streak} Hari Streak`;
 
+    if (el.mobileTopTitle) {
+      el.mobileTopTitle.textContent = `SHINOBI FINANCE - ${current.name.toUpperCase()}`;
+    }
+    if (el.topbarRankText) {
+      el.topbarRankText.textContent = `RANK: ${current.name.toUpperCase()} | ${exp} EXP`;
+    }
     if (el.sidebarRankBadge) {
       el.sidebarRankBadge.textContent = current.name.toUpperCase();
       el.sidebarRankBadge.className = `rank-badge ${current.cls}`.trim();
@@ -894,16 +938,26 @@ Teks transaksi: "${userText}"`;
       el.sidebarExpMini.textContent = `${exp} EXP`;
     }
 
+    let pct = 100;
     if (current.max === null) {
       el.rankExpText.textContent = `${exp} EXP (MAX)`;
       el.rankProgressFill.style.width = '100%';
     } else {
-      const pct = Math.min(
+      pct = Math.min(
         100,
         Math.max(4, Math.round(((exp - current.min) / (current.max - current.min)) * 100))
       );
       el.rankExpText.textContent = `${exp} / ${current.max} EXP`;
       el.rankProgressFill.style.width = `${pct}%`;
+    }
+
+    if (el.topbarExpFill) {
+      el.topbarExpFill.style.width = `${pct}%`;
+    }
+    if (el.topbarExpRing) {
+      const circ = 2 * Math.PI * 14;
+      el.topbarExpRing.style.strokeDasharray = `${circ.toFixed(2)}`;
+      el.topbarExpRing.style.strokeDashoffset = `${(circ * (1 - pct / 100)).toFixed(2)}`;
     }
   }
 
@@ -947,15 +1001,73 @@ Teks transaksi: "${userText}"`;
     return spent;
   }
 
+  function updateHeroBudgetGauge(spentByCat) {
+    if (!el.budgetGaugeCircle || !el.budgetGaugePct || !el.budgetGaugeLabel) return;
+    const totalLimit = Object.values(budgets).reduce((s, v) => s + (Number(v) || 0), 0);
+    const circ = 2 * Math.PI * 48;
+
+    let pct = 100;
+    let label = 'BUDGET AMAN';
+    let stateCls = '';
+
+    if (totalLimit > 0) {
+      const totalSpent = EXPENSE_CATEGORIES.reduce(
+        (s, cat) => s + (Number(budgets[cat]) > 0 ? spentByCat[cat] || 0 : 0),
+        0
+      );
+      const remaining = totalLimit - totalSpent;
+      pct = Math.max(0, Math.min(100, Math.round((remaining / totalLimit) * 100)));
+      if (remaining < 0) {
+        label = 'OVER BUDGET';
+        stateCls = 'gauge-critical';
+      } else if (pct < 20) {
+        label = 'KRITIS';
+        stateCls = 'gauge-critical';
+      } else if (pct <= 50) {
+        label = 'WASPADA';
+        stateCls = 'gauge-warn';
+      } else {
+        label = 'BUDGET AMAN';
+      }
+    } else {
+      const monthKey = getTodayISO().slice(0, 7);
+      const monthStats = computeFinancialStats(
+        transactions.filter((tx) => tx.tanggal.startsWith(monthKey))
+      );
+      if (monthStats.totalMasuk > 0) {
+        pct = Math.max(0, Math.min(100, Math.round((monthStats.saldo / monthStats.totalMasuk) * 100)));
+        if (monthStats.saldo < 0) {
+          label = 'DEFISIT';
+          stateCls = 'gauge-critical';
+        } else if (pct <= 25) {
+          label = 'HEMAT';
+          stateCls = 'gauge-warn';
+        } else {
+          label = 'ARUS AMAN';
+        }
+      } else {
+        pct = 100;
+        label = 'SIAP CATAT';
+      }
+    }
+
+    el.budgetGaugePct.textContent = `${pct}%`;
+    el.budgetGaugeLabel.textContent = label;
+    el.budgetGaugeCircle.setAttribute('class', `gauge-fg ${stateCls}`.trim());
+    el.budgetGaugeCircle.style.strokeDasharray = `${circ.toFixed(2)}`;
+    el.budgetGaugeCircle.style.strokeDashoffset = `${(circ * (1 - pct / 100)).toFixed(2)}`;
+  }
+
   function renderBudgetHpBars() {
     const spentByCat = getCurrentMonthSpentByCategory();
+    updateHeroBudgetGauge(spentByCat);
     const activeCats = EXPENSE_CATEGORIES.filter((cat) => Number(budgets[cat]) > 0);
 
     if (activeCats.length === 0) {
       el.budgetHpList.innerHTML = `
-        <div class="empty-state" style="grid-column: 1 / -1; padding: 20px 10px;">
-          <p>Belum ada budget kategori yang diatur.</p>
-          <span>Klik "Atur Budget" untuk mengaktifkan HP Bar pengeluaran bulananmu.</span>
+        <div class="empty-state" style="padding: 18px 10px;">
+          <p>Belum ada budget kategori.</p>
+          <span>Klik "⚙ Atur" untuk mengaktifkan HP Bar bulananmu.</span>
         </div>
       `;
       return;
@@ -972,27 +1084,27 @@ Teks transaksi: "${userText}"`;
         let statusText = `${hpPct}% HP`;
         if (remaining < 0) {
           stateClass = 'hp-critical';
-          statusText = 'OVER BUDGET!';
+          statusText = 'OVER!';
         } else if (hpPct < 20) {
           stateClass = 'hp-critical';
-          statusText = `${hpPct}% KRITIS`;
+          statusText = `${hpPct}% HP`;
         } else if (hpPct <= 50) {
           stateClass = 'hp-warn';
-          statusText = `${hpPct}% WASPADA`;
+          statusText = `${hpPct}% HP`;
         }
 
         const cardCrit = stateClass === 'hp-critical' ? ' hp-card-critical' : '';
         return `
-          <div class="budget-hp-card${cardCrit}">
-            <div class="budget-hp-top">
+          <div class="budget-hp-row${cardCrit}">
+            <div class="budget-hp-line">
               <span class="budget-cat-name">${escapeHtml(cat)}</span>
-              <span class="budget-hp-tag ${stateClass}">${statusText}</span>
+              <div class="hp-bar-track" aria-hidden="true">
+                <div class="hp-bar-fill ${stateClass}" style="width: ${hpPct}%;"></div>
+              </div>
+              <span class="budget-hp-pct ${stateClass}">${statusText}</span>
             </div>
-            <div class="hp-bar-track" aria-hidden="true">
-              <div class="hp-bar-fill ${stateClass}" style="width: ${hpPct}%;"></div>
-            </div>
-            <div class="budget-hp-meta mono">
-              <span>Sisa: ${escapeHtml(formatRupiah(remaining))}</span>
+            <div class="budget-hp-sub mono">
+              <span>Sisa ${escapeHtml(formatRupiah(remaining))}</span>
               <span>/ ${escapeHtml(formatRupiah(limit))}</span>
             </div>
           </div>
@@ -1180,23 +1292,16 @@ Teks transaksi: "${userText}"`;
 
         return `
           <div class="mission-card">
-            <div class="mission-top">
-              <div>
-                <div class="mission-tags">
-                  <span class="mission-period-tag">${m.period}</span>
-                  <span class="mission-exp-tag">+${m.exp} EXP</span>
-                </div>
-                <div class="mission-title">${escapeHtml(m.title)}</div>
-              </div>
-              ${btnHtml}
+            <div class="mission-tags">
+              <span class="mission-period-tag">${m.period}</span>
+              <span class="mission-exp-tag">+${m.exp} EXP</span>
             </div>
-            <p class="mission-desc">${escapeHtml(m.desc)}</p>
-            <div class="mission-progress-wrap">
-              <div class="hp-bar-track" aria-hidden="true">
-                <div class="hp-bar-fill hp-safe" style="width: ${pct}%;"></div>
-              </div>
-              <span class="mission-progress-text mono">${escapeHtml(m.progressLabel)}</span>
+            <div class="mission-title">${escapeHtml(m.title)}</div>
+            <div class="hp-bar-track" aria-hidden="true">
+              <div class="hp-bar-fill hp-safe" style="width: ${pct}%;"></div>
             </div>
+            <div class="mission-progress-text mono">${escapeHtml(m.progressLabel)}</div>
+            ${btnHtml}
           </div>
         `;
       })
@@ -1440,11 +1545,26 @@ Teks transaksi: "${userText}"`;
 
     if (sorted.length === 0) {
       el.homeRecentList.innerHTML =
-        '<div class="empty-state"><p>Belum ada transaksi.</p><span>Buka halaman Transaksi untuk mulai mencatat.</span></div>';
+        '<div class="empty-state"><p>Belum ada transaksi.</p><span>Klik "+ TRANSAKSI" untuk mulai mencatat.</span></div>';
       return;
     }
 
-    el.homeRecentList.innerHTML = sorted.map((tx) => buildTxCardHtml(tx, false)).join('');
+    el.homeRecentList.innerHTML = sorted
+      .map((tx) => {
+        const isIncome = tx.tipe === 'pemasukan';
+        const sign = isIncome ? '+' : '-';
+        const amountClass = isIncome ? 'text-income' : 'text-expense';
+        const visual = getCategoryVisual(tx.kategori);
+        return `
+          <div class="recent-tx-row">
+            <div class="recent-tx-icon ${visual.cls}" aria-hidden="true">${visual.icon}</div>
+            <div class="recent-tx-name" title="${escapeHtml(tx.deskripsi)}">${escapeHtml(tx.deskripsi)}</div>
+            <div class="recent-tx-date mono">${escapeHtml(formatDateID(tx.tanggal))}</div>
+            <div class="recent-tx-amt mono ${amountClass}">${sign} ${escapeHtml(formatRupiah(tx.nominal))}</div>
+          </div>
+        `;
+      })
+      .join('');
   }
 
   function renderTransactions() {
@@ -1518,8 +1638,11 @@ Teks transaksi: "${userText}"`;
   }
 
   function renderCharts() {
-    renderCategoryDonutChart();
-    renderIncomeExpenseBarChart();
+    if (currentChartMode === 'donut') {
+      renderCategoryDonutChart();
+    } else {
+      renderIncomeExpenseAreaChart();
+    }
   }
 
   function renderCategoryDonutChart() {
@@ -1624,115 +1747,154 @@ Teks transaksi: "${userText}"`;
       .join('');
   }
 
-  function renderIncomeExpenseBarChart() {
+  function renderIncomeExpenseAreaChart() {
     const canvas = el.barChartCanvas;
     if (!canvas) return;
     const { ctx, width, height } = setupHiDPICanvas(canvas);
     ctx.clearRect(0, 0, width, height);
-    barHitboxes = [];
+    areaHitboxes = [];
 
-    const currentMonth = getTodayISO().slice(0, 7);
     const allStats = computeFinancialStats(transactions);
-    const monthStats = computeFinancialStats(
-      transactions.filter((tx) => tx.tanggal.startsWith(currentMonth))
-    );
-
     if (el.barLegend) {
       el.barLegend.innerHTML = `
         <span class="bar-legend-item">
           <span class="legend-dot" style="background:#22c55e"></span>
-          Pemasukan: <strong class="mono text-income">${escapeHtml(formatCompactRupiah(allStats.totalMasuk))}</strong>
+          Pemasukan: <strong class="mono text-income">${escapeHtml(formatRupiah(allStats.totalMasuk))}</strong>
         </span>
         <span class="bar-legend-item">
           <span class="legend-dot" style="background:#ef4444"></span>
-          Pengeluaran: <strong class="mono text-expense">${escapeHtml(formatCompactRupiah(allStats.totalKeluar))}</strong>
+          Pengeluaran: <strong class="mono text-expense">${escapeHtml(formatRupiah(allStats.totalKeluar))}</strong>
         </span>
       `;
     }
 
-    const groups = [
-      {
-        label: 'Keseluruhan',
-        bars: [
-          { name: 'Pemasukan (Total)', val: allStats.totalMasuk, color: '#22c55e' },
-          { name: 'Pengeluaran (Total)', val: allStats.totalKeluar, color: '#ef4444' },
-        ],
-      },
-      {
-        label: 'Bulan Ini',
-        bars: [
-          { name: 'Pemasukan (Bulan Ini)', val: monthStats.totalMasuk, color: '#22c55e' },
-          { name: 'Pengeluaran (Bulan Ini)', val: monthStats.totalKeluar, color: '#ef4444' },
-        ],
-      },
-    ];
+    // Group transactions chronologically by date (or last 7 active/recent dates)
+    const byDate = new Map();
+    const sortedAsc = [...transactions].sort((a, b) => a.tanggal.localeCompare(b.tanggal));
+    sortedAsc.forEach((tx) => {
+      if (!isValidDateISO(tx.tanggal)) return;
+      if (!byDate.has(tx.tanggal)) {
+        byDate.set(tx.tanggal, { income: 0, expense: 0 });
+      }
+      const bucket = byDate.get(tx.tanggal);
+      if (tx.tipe === 'pemasukan') bucket.income += tx.nominal;
+      else bucket.expense += tx.nominal;
+    });
+
+    let dates = Array.from(byDate.keys()).slice(-8);
+    if (dates.length === 0) {
+      const today = getTodayISO();
+      dates = [shiftISODate(today, -3), shiftISODate(today, -2), shiftISODate(today, -1), today];
+      dates.forEach((d) => byDate.set(d, { income: 0, expense: 0 }));
+    } else if (dates.length === 1) {
+      const d = dates[0];
+      const prev = shiftISODate(d, -1);
+      byDate.set(prev, { income: 0, expense: 0 });
+      dates = [prev, d];
+    }
+
+    const points = dates.map((d) => ({
+      date: d,
+      label: d.slice(8, 10) + '/' + d.slice(5, 7),
+      income: byDate.get(d)?.income || 0,
+      expense: byDate.get(d)?.expense || 0,
+    }));
 
     const maxVal = Math.max(
-      1,
-      allStats.totalMasuk,
-      allStats.totalKeluar,
-      monthStats.totalMasuk,
-      monthStats.totalKeluar
+      1000,
+      ...points.map((p) => Math.max(p.income, p.expense))
     );
 
-    const padTop = 26;
-    const padBottom = 32;
-    const padLeft = 14;
-    const padRight = 14;
-    const plotW = width - padLeft - padRight;
-    const plotH = height - padTop - padBottom;
+    const padTop = 20;
+    const padBottom = 30;
+    const padLeft = 48;
+    const padRight = 16;
+    const plotW = Math.max(40, width - padLeft - padRight);
+    const plotH = Math.max(40, height - padTop - padBottom);
 
-    // Horizontal grid lines
-    ctx.strokeStyle = 'rgba(30, 58, 95, 0.55)';
+    // Gridlines + Y-axis labels
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.14)';
     ctx.lineWidth = 1;
+    ctx.fillStyle = '#b8c7dc';
+    ctx.font = '500 10px "Fredoka", sans-serif';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+
     for (let i = 0; i <= 3; i++) {
-      const y = padTop + (plotH / 3) * i;
+      const ratio = i / 3;
+      const y = padTop + plotH * ratio;
+      const val = maxVal * (1 - ratio);
       ctx.beginPath();
       ctx.moveTo(padLeft, y);
       ctx.lineTo(width - padRight, y);
       ctx.stroke();
+      ctx.fillText(formatShortNumber(val), padLeft - 7, y);
     }
 
-    const groupWidth = plotW / groups.length;
-    const barWidth = Math.min(46, groupWidth * 0.28);
-    const barGap = 14;
+    const stepX = points.length > 1 ? plotW / (points.length - 1) : plotW;
+    const coords = points.map((p, i) => ({
+      ...p,
+      x: padLeft + i * stepX,
+      yInc: padTop + plotH - (p.income / maxVal) * plotH,
+      yExp: padTop + plotH - (p.expense / maxVal) * plotH,
+    }));
 
-    groups.forEach((g, gIdx) => {
-      const groupCenter = padLeft + groupWidth * gIdx + groupWidth / 2;
-      const totalBarsW = barWidth * 2 + barGap;
-      const startX = groupCenter - totalBarsW / 2;
+    const drawAreaSeries = (keyY, strokeColor, fillTop, fillBottom) => {
+      const grad = ctx.createLinearGradient(0, padTop, 0, padTop + plotH);
+      grad.addColorStop(0, fillTop);
+      grad.addColorStop(1, fillBottom);
 
-      g.bars.forEach((b, bIdx) => {
-        const bx = startX + bIdx * (barWidth + barGap);
-        const bh = b.val > 0 ? Math.max(6, (b.val / maxVal) * plotH) : 3;
-        const by = padTop + plotH - bh;
+      ctx.beginPath();
+      ctx.moveTo(coords[0].x, padTop + plotH);
+      coords.forEach((pt) => ctx.lineTo(pt.x, pt[keyY]));
+      ctx.lineTo(coords[coords.length - 1].x, padTop + plotH);
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
 
-        ctx.fillStyle = b.color;
-        ctx.beginPath();
-        ctx.roundRect(bx, by, barWidth, bh, [6, 6, 0, 0]);
-        ctx.fill();
-
-        // Direct nominal label above bar in Fredoka
-        ctx.fillStyle = '#f8fafc';
-        ctx.font = '600 11px "Fredoka", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(formatCompactRupiah(b.val), bx + barWidth / 2, by - 7);
-
-        barHitboxes.push({
-          x: bx,
-          y: by,
-          w: barWidth,
-          h: bh,
-          label: b.name,
-          value: b.val,
-        });
+      ctx.beginPath();
+      coords.forEach((pt, idx) => {
+        if (idx === 0) ctx.moveTo(pt.x, pt[keyY]);
+        else ctx.lineTo(pt.x, pt[keyY]);
       });
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = 2.4;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.shadowColor = strokeColor;
+      ctx.shadowBlur = 10;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
 
-      ctx.fillStyle = '#e2e8f0';
-      ctx.font = '700 12px Inter, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(g.label, groupCenter, height - 10);
+      coords.forEach((pt) => {
+        ctx.beginPath();
+        ctx.arc(pt.x, pt[keyY], 3.5, 0, Math.PI * 2);
+        ctx.fillStyle = strokeColor;
+        ctx.fill();
+        ctx.strokeStyle = '#071020';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      });
+    };
+
+    drawAreaSeries('yInc', '#22c55e', 'rgba(34, 197, 94, 0.34)', 'rgba(34, 197, 94, 0.02)');
+    drawAreaSeries('yExp', '#ef4444', 'rgba(239, 68, 68, 0.32)', 'rgba(239, 68, 68, 0.02)');
+
+    // X-axis labels
+    ctx.fillStyle = '#b8c7dc';
+    ctx.font = '600 10px "Fredoka", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    coords.forEach((pt) => {
+      ctx.fillText(pt.label, pt.x, padTop + plotH + 8);
+      areaHitboxes.push(pt);
     });
+  }
+
+  function formatShortNumber(val) {
+    if (val >= 1000000) return `${(val / 1000000).toFixed(1)}jt`;
+    if (val >= 1000) return `${Math.round(val / 1000)}rb`;
+    return `${Math.round(val)}`;
   }
 
   function handleDonutHover(e) {
@@ -1760,20 +1922,29 @@ Teks transaksi: "${userText}"`;
     hideChartTooltip();
   }
 
-  function handleBarHover(e) {
+  function handleAreaHover(e) {
     const rect = el.barChartCanvas.getBoundingClientRect();
     const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
 
-    for (const bar of barHitboxes) {
-      if (x >= bar.x && x <= bar.x + bar.w && y >= bar.y && y <= bar.y + bar.h) {
-        showChartTooltip(
-          e.clientX,
-          e.clientY,
-          `<strong>${escapeHtml(bar.label)}</strong><br/>${escapeHtml(formatRupiah(bar.value))}`
-        );
-        return;
+    let nearest = null;
+    let bestDist = 28;
+    for (const pt of areaHitboxes) {
+      const dist = Math.abs(x - pt.x);
+      if (dist < bestDist) {
+        bestDist = dist;
+        nearest = pt;
       }
+    }
+
+    if (nearest) {
+      showChartTooltip(
+        e.clientX,
+        e.clientY,
+        `<strong>${escapeHtml(formatDateID(nearest.date))}</strong><br/>
+         <span style="color:#4ade80">Masuk: ${escapeHtml(formatRupiah(nearest.income))}</span><br/>
+         <span style="color:#f87171">Keluar: ${escapeHtml(formatRupiah(nearest.expense))}</span>`
+      );
+      return;
     }
     hideChartTooltip();
   }

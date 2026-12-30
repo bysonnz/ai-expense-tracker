@@ -2,560 +2,607 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Shinobi Finance — Kakashi AI Expense Tracker</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>SHINOBI COMMAND CENTER — Kakashi Hatake // Shinobi Finance</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
     href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="style.css?v=3" />
+  <link rel="stylesheet" href="style.css?v=5" />
 </head>
 <body>
-  <!-- Desktop Side Character Art (Hidden on Mobile/Tablet) -->
-  <div class="kakashi-side-layer" aria-hidden="true">
-    <div class="kakashi-side-art left">
-      <img src="Kakashi.webp" alt="" />
-    </div>
-    <div class="kakashi-side-art right">
-      <img src="Kakashi.webp" alt="" />
-    </div>
-  </div>
-
-  <!-- Subtle Background Chidori Lightning Arcs -->
+  <!-- Subtle Background Kunai/Shuriken & Lightning Atmosphere -->
   <svg class="bg-chidori-arcs" viewBox="0 0 1200 800" preserveAspectRatio="none" aria-hidden="true">
-    <path class="lightning-arc arc-1" d="M60 120 L110 175 L88 195 L145 260" />
-    <path class="lightning-arc arc-2" d="M1140 160 L1085 210 L1112 232 L1050 295" />
-    <path class="lightning-arc arc-3" d="M120 640 L175 595 L155 572 L215 520" />
-    <path class="lightning-arc arc-4" d="M1080 650 L1025 590 L1048 565 L990 505" />
+    <path class="lightning-arc arc-1" d="M60 110 L118 168 L92 192 L152 260" />
+    <path class="lightning-arc arc-2" d="M1140 150 L1082 205 L1110 228 L1045 292" />
+    <path class="lightning-arc arc-3" d="M110 660 L168 608 L148 584 L212 530" />
+    <path class="lightning-arc arc-4" d="M1090 660 L1030 600 L1052 574 L988 512" />
   </svg>
 
-  <div class="dashboard-layout">
-    <!-- Desktop Left Sidebar -->
-    <aside class="sidebar" aria-label="Navigasi Utama">
-      <div class="sidebar-brand">
-        <div class="avatar-chidori-wrap">
-          <div class="brand-logo shinobi-avatar" aria-hidden="true">
-            <img src="Kakashi.webp" alt="Kakashi Hatake" class="shinobi-avatar-img" loading="eager" />
-          </div>
-          <svg class="avatar-lightning-ring" viewBox="0 0 64 64" aria-hidden="true">
-            <path d="M8 22 L14 14 L11 26 L18 19" />
-            <path d="M56 42 L50 50 L53 38 L46 45" />
+  <!-- Main Command Center Frame -->
+  <div class="command-frame">
+    <!-- Top Header Bar -->
+    <header class="command-topbar">
+      <div class="topbar-brand">
+        <span class="konoha-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 12c0-2 1.5-3.5 3.5-3.5S19 10 19 12s-2 5-6 5c-4.5 0-7.5-3-7.5-7 0-4.2 3.2-7 7.5-7 2.8 0 5.3 1.2 6.8 3.2" />
+            <path d="M3 16l3.5-1.5" />
           </svg>
-        </div>
-        <div class="sidebar-brand-text">
-          <span class="brand-title">Shinobi Finance</span>
-          <span class="brand-subtitle">Kakashi Edition</span>
-        </div>
+        </span>
+        <span class="topbar-title-desktop">SHINOBI COMMAND CENTER - KAKASHI HATAKE // SHINOBI FINANCE</span>
+        <span class="topbar-title-mobile" id="mobileTopTitle">SHINOBI FINANCE - GENIN</span>
       </div>
 
-      <nav class="sidebar-nav" role="tablist" aria-label="Halaman Dashboard">
-        <button type="button" class="nav-item active" data-page="home" id="navSideHome" role="tab" aria-selected="true">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-            <polyline points="9 22 9 12 15 12 15 22" />
+      <div class="topbar-controls">
+        <div class="topbar-search">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
           </svg>
-          <span>Home</span>
+          <input type="search" id="topSearchInput" placeholder="Search transaksi..." aria-label="Pencarian cepat transaksi" />
+        </div>
+
+        <button type="button" class="topbar-icon-btn" id="btnOpenSettings" title="Pengaturan API Key &amp; Backup JSON" aria-label="Settings">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+          <span class="api-status-dot" id="apiStatusDot" title="Status API Key"></span>
         </button>
 
-        <button type="button" class="nav-item" data-page="transactions" id="navSideTx" role="tab" aria-selected="false">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="2" y="5" width="20" height="14" rx="2" />
-            <line x1="2" y1="10" x2="22" y2="10" />
+        <div class="topbar-rank-pill">
+          <div class="topbar-rank-info">
+            <span class="topbar-rank-text" id="topbarRankText">RANK: GENIN | 0 EXP</span>
+            <div class="topbar-exp-track" aria-hidden="true">
+              <div class="topbar-exp-fill" id="topbarExpFill" style="width: 0%;"></div>
+            </div>
+          </div>
+          <svg class="topbar-exp-ring" viewBox="0 0 36 36" aria-hidden="true">
+            <circle class="exp-ring-bg" cx="18" cy="18" r="14" />
+            <circle class="exp-ring-fg" id="topbarExpRing" cx="18" cy="18" r="14" stroke-dasharray="87.96" stroke-dashoffset="87.96" />
           </svg>
-          <span>Transaksi &amp; Analisis</span>
-        </button>
-
-        <button type="button" class="nav-item" data-page="affordability" id="navSideAfford" role="tab" aria-selected="false">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
-          </svg>
-          <span>Cek Pembelian AI</span>
-        </button>
-      </nav>
-
-      <div class="sidebar-footer">
-        <div class="sidebar-rank-mini">
-          <span class="rank-badge" id="sidebarRankBadge">GENIN</span>
-          <span class="mono" id="sidebarExpMini">0 EXP</span>
         </div>
       </div>
-    </aside>
+    </header>
 
-    <!-- Main Area -->
-    <div class="app-shell">
-      <!-- Topbar -->
-      <header class="topbar">
-        <div class="topbar-left">
-          <div class="mobile-brand">
-            <div class="brand-logo shinobi-avatar" aria-hidden="true">
-              <img src="Kakashi.webp" alt="Kakashi Hatake" class="shinobi-avatar-img" loading="eager" />
-            </div>
-            <div>
-              <h1 class="brand-title">Shinobi Finance</h1>
-              <p class="brand-subtitle" id="pageHeaderSubtitle">Ringkasan Dashboard</p>
-            </div>
-          </div>
-          <div class="desktop-page-heading">
-            <h1 id="pageHeaderTitle">Home — Ringkasan Keuangan</h1>
-            <p class="brand-subtitle" id="pageHeaderDesc">Pantau arus kas, rank shinobi, dan grafik pengeluaranmu</p>
-          </div>
-        </div>
+    <!-- Body Grid: Sidebar + Main Content -->
+    <div class="dashboard-layout">
+      <!-- Desktop Left Sidebar -->
+      <aside class="sidebar" aria-label="Navigasi Utama">
+        <nav class="sidebar-nav" role="tablist" aria-label="Halaman Dashboard">
+          <button type="button" class="nav-item active" data-page="home" id="navSideHome" role="tab" aria-selected="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="1" />
+              <rect x="14" y="3" width="7" height="7" rx="1" />
+              <rect x="14" y="14" width="7" height="7" rx="1" />
+              <rect x="3" y="14" width="7" height="7" rx="1" />
+            </svg>
+            <span>Dashboard (Home)</span>
+          </button>
 
-        <div class="topbar-actions">
-          <button type="button" class="btn btn-secondary" id="btnOpenSettings" title="Pengaturan API Key &amp; Backup JSON">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <button type="button" class="nav-item" data-page="transactions" id="navSideTx" role="tab" aria-selected="false">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="17 1 21 5 17 9" />
+              <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+              <polyline points="7 23 3 19 7 15" />
+              <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+            </svg>
+            <span>Transaksi &amp; Analisis AI</span>
+          </button>
+
+          <button type="button" class="nav-item" data-page="affordability" id="navSideAfford" role="tab" aria-selected="false">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+            </svg>
+            <span>Cek Pembelian AI</span>
+          </button>
+
+          <button type="button" class="nav-item" id="navSideSettings">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="3" />
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
             </svg>
             <span>Settings</span>
-            <span class="api-status-dot" id="apiStatusDot" title="Status API Key"></span>
           </button>
-        </div>
-      </header>
+        </nav>
 
-      <main class="main-content">
-        <!-- ==================== HALAMAN 1: HOME ==================== -->
-        <section id="pageHome" class="spa-page active" aria-label="Halaman Home">
-          <!-- Rank Shinobi & Level EXP + CTA -->
-          <div class="home-hero-row">
-            <div class="panel shinobi-rank-card">
-              <div class="rank-top">
-                <div class="rank-identity">
+        <div class="sidebar-footer">
+          <div class="sidebar-profile">
+            <div class="sidebar-avatar-ring">
+              <img src="Kakashi.webp" alt="Kakashi Hatake" class="shinobi-avatar-img" loading="eager" />
+            </div>
+            <div class="sidebar-profile-meta">
+              <span class="rank-badge" id="sidebarRankBadge">GENIN</span>
+              <span class="mono sidebar-exp-val" id="sidebarExpMini">0 EXP</span>
+            </div>
+          </div>
+          <p class="kakashi-quote" id="kakashiQuote">"Catat setiap pengeluaran dengan tenang."</p>
+        </div>
+      </aside>
+
+      <!-- Main Workspace -->
+      <div class="app-shell">
+        <div class="page-heading-bar">
+          <div>
+            <h1 id="pageHeaderTitle" class="page-main-title">Home - Ringkasan Keuangan</h1>
+            <p class="page-main-desc" id="pageHeaderDesc">Command center keuangan pribadimu — pantau saldo, budget HP bar, misi, dan grafik.</p>
+          </div>
+          <span class="streak-pill" id="streakBadge">⚡ 0 Hari Streak</span>
+        </div>
+
+        <main class="main-content">
+          <!-- ==================== HALAMAN 1: HOME ==================== -->
+          <section id="pageHome" class="spa-page active" aria-label="Halaman Home">
+            <!-- Hero Command Card with Kakashi Chidori Art & Budget Gauge -->
+            <div class="hero-command-card chidori-corner">
+              <div class="hero-art-bg" aria-hidden="true">
+                <img
+                  src="kakashi-prepares-to-attack-with-the-lightning-blade-in-naruto.avif"
+                  onerror="this.src='Kakashi.webp'"
+                  alt=""
+                  class="hero-kakashi-img"
+                />
+                <div class="hero-art-overlay"></div>
+              </div>
+
+              <!-- Mobile Avatar & Rank Header inside Hero -->
+              <div class="hero-mobile-identity">
+                <div class="hero-mobile-avatar-ring">
+                  <img src="Kakashi.webp" alt="Kakashi Hatake" class="shinobi-avatar-img" />
+                </div>
+                <div>
                   <span class="rank-badge" id="rankBadge">GENIN</span>
-                  <div class="rank-info">
-                    <div class="rank-title-row">
-                      <strong id="rankLevelText">Rank Shinobi: Genin</strong>
-                      <span class="streak-pill" id="streakBadge">⚡ 0 Hari Streak</span>
+                  <div class="hero-mobile-rank-sub mono" id="rankLevelText">Rank Shinobi: Genin</div>
+                </div>
+              </div>
+
+              <div class="hero-content-grid">
+                <div class="hero-glass-box">
+                  <div class="hero-balance-col">
+                    <div class="hero-label-row">
+                      <span class="hero-balance-label">SALDO BERSIH:</span>
+                      <span class="card-badge" id="txCountBadge">0 transaksi</span>
                     </div>
-                    <p class="kakashi-quote" id="kakashiQuote">"Catat setiap pengeluaran dengan tenang. Disiplin kecil membentuk shinobi tangguh."</p>
+                    <div class="hero-balance-value mono" id="netBalance">Rp 0</div>
+                    <div class="hero-actions-row">
+                      <button type="button" class="btn btn-cta-cyan" id="btnHomeAddTx">
+                        <span class="cta-plus">+</span>
+                        <span>TRANSAKSI</span>
+                      </button>
+                    </div>
+                    <div class="hero-mini-exp">
+                      <div class="hero-mini-exp-meta">
+                        <span>Progress EXP</span>
+                        <span class="mono" id="rankExpText">0 / 100 EXP</span>
+                      </div>
+                      <div class="exp-bar-track" aria-hidden="true">
+                        <div class="exp-bar-fill" id="rankProgressFill" style="width: 0%;"></div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Circular Budget Gauge Ring -->
+                  <div class="budget-gauge-wrap" title="Status Sisa Budget Bulanan">
+                    <svg class="budget-gauge-svg" viewBox="0 0 120 120" aria-hidden="true">
+                      <circle class="gauge-bg" cx="60" cy="60" r="48" />
+                      <circle class="gauge-fg" id="budgetGaugeCircle" cx="60" cy="60" r="48" stroke-dasharray="301.59" stroke-dashoffset="0" />
+                    </svg>
+                    <div class="budget-gauge-center">
+                      <span class="gauge-pct mono" id="budgetGaugePct">100%</span>
+                      <span class="gauge-label" id="budgetGaugeLabel">BUDGET AMAN</span>
+                    </div>
                   </div>
                 </div>
-                <div class="rank-exp-meta mono" id="rankExpText">0 / 100 EXP</div>
-              </div>
-              <div class="exp-bar-track" aria-hidden="true">
-                <div class="exp-bar-fill" id="rankProgressFill" style="width: 0%;"></div>
               </div>
             </div>
 
-            <button type="button" class="btn btn-cta-tx" id="btnHomeAddTx">
-              <span class="cta-plus" aria-hidden="true">+</span>
-              <span class="cta-text-wrap">
-                <strong>Transaksi</strong>
-                <small>Catat AI / Manual</small>
-              </span>
-            </button>
-          </div>
-
-          <!-- KPI Cards -->
-          <div class="summary-grid">
-            <article class="summary-card balance-card chidori-corner">
-              <div class="card-header">
-                <span class="card-label">Saldo Bersih</span>
-                <span class="card-badge" id="txCountBadge">0 transaksi</span>
-              </div>
-              <div class="card-value mono" id="netBalance">Rp 0</div>
-              <p class="card-hint">Total pemasukan dikurangi pengeluaran</p>
-            </article>
-
-            <article class="summary-card income-card">
-              <div class="card-header">
-                <span class="card-label">Total Pemasukan</span>
-                <span class="card-icon income" aria-hidden="true">↗</span>
-              </div>
-              <div class="card-value mono text-income" id="totalIncome">Rp 0</div>
-              <p class="card-hint">Akumulasi dana masuk</p>
-            </article>
-
-            <article class="summary-card expense-card">
-              <div class="card-header">
-                <span class="card-label">Total Pengeluaran</span>
-                <span class="card-icon expense" aria-hidden="true">↘</span>
-              </div>
-              <div class="card-value mono text-expense" id="totalExpense">Rp 0</div>
-              <p class="card-hint">Akumulasi dana keluar</p>
-            </article>
-          </div>
-
-          <!-- Charts Grid -->
-          <div class="charts-grid">
-            <article class="panel chart-panel">
-              <div class="panel-header">
-                <div>
-                  <h2 class="section-headline">Proporsi Pengeluaran Bulan Ini</h2>
-                  <p class="panel-subtitle">Arahkan kursor / ketuk segmen untuk detail nominal</p>
+            <!-- Summary KPI Cards: Total Pemasukan & Total Pengeluaran -->
+            <div class="kpi-pair-grid">
+              <article class="kpi-card income-kpi">
+                <div class="kpi-icon-circle income" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7" />
+                    <path d="M16 5h5v5" />
+                    <path d="M12 12l9-9" />
+                  </svg>
                 </div>
-              </div>
-              <div class="donut-layout">
-                <div class="canvas-wrap donut-wrap">
-                  <canvas id="donutChartCanvas" aria-label="Grafik Donut Pengeluaran per Kategori"></canvas>
+                <div class="kpi-text">
+                  <span class="kpi-label">Total Pemasukan</span>
+                  <div class="kpi-value mono text-income" id="totalIncome">Rp 0</div>
                 </div>
-                <div id="donutLegend" class="donut-legend"></div>
-              </div>
-            </article>
+              </article>
 
-            <article class="panel chart-panel">
-              <div class="panel-header">
-                <div>
-                  <h2 class="section-headline">Pemasukan vs Pengeluaran</h2>
-                  <p class="panel-subtitle">Perbandingan keseluruhan &amp; bulan berjalan</p>
+              <article class="kpi-card expense-kpi">
+                <div class="kpi-icon-circle expense" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="9" />
+                    <circle cx="12" cy="12" r="3" />
+                    <line x1="12" y1="3" x2="12" y2="7" />
+                    <line x1="4.2" y1="16.5" x2="7.7" y2="14.5" />
+                    <line x1="19.8" y1="16.5" x2="16.3" y2="14.5" />
+                  </svg>
                 </div>
-              </div>
-              <div id="barLegend" class="bar-legend"></div>
-              <div class="canvas-wrap bar-wrap">
-                <canvas id="barChartCanvas" aria-label="Grafik Batang Pemasukan vs Pengeluaran"></canvas>
-              </div>
-            </article>
-          </div>
-
-          <!-- Budget Kategori HP Bars -->
-          <article class="panel budget-panel chidori-corner">
-            <div class="panel-header">
-              <div>
-                <h2 class="section-headline">HP Bar Budget Bulanan</h2>
-                <p class="panel-subtitle">Sisa budget kategori bulan ini — hindari HP kritis!</p>
-              </div>
-              <button type="button" class="btn btn-secondary btn-sm" id="btnOpenBudgetModal">
-                ⚙ Atur Budget
-              </button>
+                <div class="kpi-text">
+                  <span class="kpi-label">Total Pengeluaran</span>
+                  <div class="kpi-value mono text-expense" id="totalExpense">Rp 0</div>
+                </div>
+              </article>
             </div>
-            <div id="budgetHpList" class="budget-hp-grid"></div>
-          </article>
 
-          <!-- Gamification Grid: Misi Harian/Mingguan & Target Tabungan Rank D-S -->
-          <div class="gamification-grid">
-            <article class="panel missions-panel">
-              <div class="panel-header">
-                <div>
-                  <h2 class="section-headline">Misi Harian &amp; Mingguan</h2>
-                  <p class="panel-subtitle">Selesaikan misi untuk klaim bonus EXP Shinobi</p>
+            <!-- Middle Row: HP Bar Budget & Misi Harian -->
+            <div class="home-mid-grid">
+              <article class="panel budget-panel">
+                <div class="panel-header">
+                  <div>
+                    <h2 class="section-headline">HP BAR BUDGET</h2>
+                    <p class="panel-subtitle">Sisa budget kategori bulan ini</p>
+                  </div>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btnOpenBudgetModal">
+                    ⚙ Atur
+                  </button>
                 </div>
-              </div>
-              <div id="missionsList" class="missions-list"></div>
-            </article>
+                <div id="budgetHpList" class="budget-hp-list"></div>
+              </article>
 
+              <article class="panel missions-panel">
+                <div class="panel-header">
+                  <div>
+                    <h2 class="section-headline">MISI HARIAN &amp; MINGGUAN</h2>
+                    <p class="panel-subtitle">Klaim bonus EXP Shinobi dari aktivitasmu</p>
+                  </div>
+                </div>
+                <div id="missionsList" class="missions-grid-compact"></div>
+              </article>
+            </div>
+
+            <!-- Bottom Row: Grafik Pemasukan vs Pengeluaran (Area/Line Chart) & 5 Transaksi Terakhir -->
+            <div class="home-bottom-grid">
+              <article class="panel chart-panel">
+                <div class="panel-header">
+                  <div>
+                    <h2 class="section-headline">GRAFIK PEMASUKAN VS PENGELUARAN</h2>
+                    <p class="panel-subtitle">Tren arus kas hijau vs merah &amp; proporsi kategori</p>
+                  </div>
+                  <div class="chart-mode-toggle" role="tablist" aria-label="Tipe Grafik">
+                    <button type="button" class="chart-mode-btn active" id="btnChartModeArea">Tren</button>
+                    <button type="button" class="chart-mode-btn" id="btnChartModeDonut">Kategori</button>
+                  </div>
+                </div>
+
+                <div id="areaChartContainer">
+                  <div id="barLegend" class="bar-legend"></div>
+                  <div class="canvas-wrap area-wrap">
+                    <canvas id="barChartCanvas" aria-label="Grafik Area Pemasukan vs Pengeluaran"></canvas>
+                  </div>
+                </div>
+
+                <div id="donutChartContainer" class="donut-layout hidden">
+                  <div class="canvas-wrap donut-wrap">
+                    <canvas id="donutChartCanvas" aria-label="Grafik Donut Pengeluaran per Kategori"></canvas>
+                  </div>
+                  <div id="donutLegend" class="donut-legend"></div>
+                </div>
+              </article>
+
+              <article class="panel recent-panel">
+                <div class="panel-header">
+                  <div>
+                    <h2 class="section-headline">5 TRANSAKSI TERAKHIR</h2>
+                    <p class="panel-subtitle">Aktivitas keuangan terbaru</p>
+                  </div>
+                  <button type="button" class="btn btn-ghost btn-sm" id="btnGoToTransactions">
+                    Semua →
+                  </button>
+                </div>
+                <div id="homeRecentList" class="recent-tx-compact-list"></div>
+              </article>
+            </div>
+
+            <!-- Target Tabungan (Misi Rank D-S) -->
             <article class="panel savings-panel">
               <div class="panel-header">
                 <div>
-                  <h2 class="section-headline">Target Tabungan (Misi Rank D–S)</h2>
-                  <p class="panel-subtitle">Kumpulkan dana tabungan &amp; raih reward EXP</p>
+                  <h2 class="section-headline">TARGET TABUNGAN // MISI RANK D–S</h2>
+                  <p class="panel-subtitle">Kumpulkan tabungan sesuai target misi dan raih reward EXP saat 100%</p>
                 </div>
               </div>
 
               <form id="savingsForm" class="savings-form">
-                <input type="text" id="savingsTitle" placeholder="Nama target (mis. Beli SSD)" required />
-                <input type="number" id="savingsTarget" min="1000" step="1000" placeholder="Target Rp" required />
-                <button type="submit" class="btn btn-primary btn-sm">+ Misi</button>
+                <input type="text" id="savingsTitle" placeholder="Nama target (mis. Upgrade RAM 16GB)" required />
+                <input type="number" id="savingsTarget" min="1000" step="1000" placeholder="Target Nominal (Rp)" required />
+                <button type="submit" class="btn btn-cta-cyan btn-sm">+ Misi</button>
               </form>
 
-              <div id="savingsList" class="savings-list"></div>
+              <div id="savingsList" class="savings-grid"></div>
             </article>
-          </div>
+          </section>
 
-          <!-- 5 Transaksi Terakhir -->
-          <article class="panel recent-panel">
-            <div class="panel-header">
-              <div>
-                <h2 class="section-headline">5 Transaksi Terakhir</h2>
-                <p class="panel-subtitle">Aktivitas keuangan terbaru Anda</p>
-              </div>
-              <button type="button" class="btn btn-ghost btn-sm" id="btnGoToTransactions">
-                Lihat Semua →
-              </button>
-            </div>
-            <div id="homeRecentList" class="tx-history-list"></div>
-          </article>
-        </section>
+          <!-- ==================== HALAMAN 2: TRANSAKSI & ANALISIS ==================== -->
+          <section id="pageTransactions" class="spa-page hidden" aria-label="Halaman Transaksi dan Analisis">
+            <article class="panel input-tab-panel chidori-corner">
+              <div class="panel-header">
+                <div class="panel-title-wrap">
+                  <span class="ai-pill">⚡ Catat Transaksi</span>
+                  <h2 class="section-headline">INPUT TRANSAKSI</h2>
+                </div>
 
-        <!-- ==================== HALAMAN 2: TRANSAKSI & ANALISIS ==================== -->
-        <section id="pageTransactions" class="spa-page hidden" aria-label="Halaman Transaksi dan Analisis">
-          <!-- Input Panel dengan Toggle Tab AI Quick Input vs Manual -->
-          <article class="panel input-tab-panel chidori-corner">
-            <div class="panel-header">
-              <div class="panel-title-wrap">
-                <span class="ai-pill">⚡ Catat Transaksi</span>
-                <h2>Input Transaksi</h2>
-              </div>
-
-              <div class="tab-switcher" role="tablist" aria-label="Mode Input Transaksi">
-                <button type="button" class="tab-btn active" id="tabInputAi" role="tab" aria-selected="true">
-                  AI Quick Input
-                </button>
-                <button type="button" class="tab-btn" id="tabInputManual" role="tab" aria-selected="false">
-                  Input Manual
-                </button>
-              </div>
-            </div>
-
-            <!-- Panel AI Quick Input -->
-            <div id="panelInputAi" class="input-mode-panel">
-              <div class="ai-mode-bar">
-                <span class="panel-subtitle">Ketik bebas dalam bahasa Indonesia, Gemini AI akan mem-parsing otomatis.</span>
-                <label class="toggle-wrap" title="Jika aktif, hasil AI langsung disimpan tanpa pratinjau">
-                  <input type="checkbox" id="toggleAutoSave" />
-                  <span class="toggle-label">Auto-simpan</span>
-                </label>
-              </div>
-
-              <form id="aiForm" class="ai-form">
-                <div class="ai-input-group">
-                  <input
-                    type="text"
-                    id="aiInputText"
-                    class="ai-input"
-                    placeholder='Contoh: "Beli kopi 25rb pakai GoPay" atau "Terima uang saku 500rb transfer BCA"'
-                    autocomplete="off"
-                    required
-                  />
-                  <button type="submit" class="btn btn-primary" id="btnAiParse">
-                    <span class="btn-text">Proses AI</span>
-                    <span class="spinner hidden" id="aiSpinner" aria-hidden="true"></span>
+                <div class="tab-switcher" role="tablist" aria-label="Mode Input Transaksi">
+                  <button type="button" class="tab-btn active" id="tabInputAi" role="tab" aria-selected="true">
+                    AI Quick Input
+                  </button>
+                  <button type="button" class="tab-btn" id="tabInputManual" role="tab" aria-selected="false">
+                    Input Manual
                   </button>
                 </div>
-                <div class="ai-examples">
-                  <span>Coba:</span>
-                  <button type="button" class="chip" data-example="Beli kopi 25rb pakai GoPay">Beli kopi 25rb pakai GoPay</button>
-                  <button type="button" class="chip" data-example="Terima uang saku 500rb transfer BCA">Terima uang saku 500rb transfer BCA</button>
-                  <button type="button" class="chip" data-example="Bayar listrik 185rb pakai QRIS">Bayar listrik 185rb pakai QRIS</button>
-                </div>
-              </form>
+              </div>
 
-              <!-- Pratinjau Hasil AI -->
-              <div id="aiPreviewCard" class="ai-preview hidden" aria-live="polite">
-                <div class="ai-preview-header">
-                  <span class="preview-badge">Pratinjau Hasil AI — Periksa sebelum simpan</span>
-                  <button type="button" class="btn-icon" id="btnCancelPreview" title="Batal">&times;</button>
+              <!-- Panel AI Quick Input -->
+              <div id="panelInputAi" class="input-mode-panel">
+                <div class="ai-mode-bar">
+                  <span class="panel-subtitle">Ketik bebas dalam bahasa Indonesia, Gemini AI akan mem-parsing otomatis.</span>
+                  <label class="toggle-wrap" title="Jika aktif, hasil AI langsung disimpan tanpa pratinjau">
+                    <input type="checkbox" id="toggleAutoSave" />
+                    <span class="toggle-label">Auto-simpan</span>
+                  </label>
                 </div>
-                <form id="aiConfirmForm" class="preview-grid">
-                  <div class="field">
-                    <label for="prevTanggal">Tanggal</label>
-                    <input type="date" id="prevTanggal" required />
+
+                <form id="aiForm" class="ai-form">
+                  <div class="ai-input-group">
+                    <input
+                      type="text"
+                      id="aiInputText"
+                      class="ai-input"
+                      placeholder='Contoh: "Beli kopi 25rb pakai GoPay" atau "Terima uang saku 500rb transfer BCA"'
+                      autocomplete="off"
+                      required
+                    />
+                    <button type="submit" class="btn btn-primary" id="btnAiParse">
+                      <span class="btn-text">Proses AI</span>
+                      <span class="spinner hidden" id="aiSpinner" aria-hidden="true"></span>
+                    </button>
                   </div>
-                  <div class="field">
-                    <label for="prevTipe">Tipe</label>
-                    <select id="prevTipe" required>
-                      <option value="pengeluaran">Pengeluaran</option>
-                      <option value="pemasukan">Pemasukan</option>
-                    </select>
+                  <div class="ai-examples">
+                    <span>Coba:</span>
+                    <button type="button" class="chip" data-example="Beli kopi 25rb pakai GoPay">Beli kopi 25rb pakai GoPay</button>
+                    <button type="button" class="chip" data-example="Terima uang saku 500rb transfer BCA">Terima uang saku 500rb transfer BCA</button>
+                    <button type="button" class="chip" data-example="Bayar listrik 185rb pakai QRIS">Bayar listrik 185rb pakai QRIS</button>
                   </div>
-                  <div class="field field-wide">
-                    <label for="prevDeskripsi">Deskripsi</label>
-                    <input type="text" id="prevDeskripsi" required />
+                </form>
+
+                <!-- Pratinjau Hasil AI -->
+                <div id="aiPreviewCard" class="ai-preview hidden" aria-live="polite">
+                  <div class="ai-preview-header">
+                    <span class="preview-badge">Pratinjau Hasil AI — Periksa sebelum simpan</span>
+                    <button type="button" class="btn-icon" id="btnCancelPreview" title="Batal">&times;</button>
                   </div>
-                  <div class="field">
-                    <label for="prevNominal">Nominal (Rp)</label>
-                    <input type="number" id="prevNominal" min="1" step="1" required />
-                  </div>
-                  <div class="field">
-                    <label for="prevKategori">Kategori</label>
-                    <select id="prevKategori" required>
-                      <option value="Makanan & Minuman">Makanan &amp; Minuman</option>
-                      <option value="Transportasi">Transportasi</option>
-                      <option value="Kuliah/Pendidikan">Kuliah/Pendidikan</option>
-                      <option value="Hiburan">Hiburan</option>
-                      <option value="Utilitas">Utilitas</option>
-                      <option value="Pendapatan">Pendapatan</option>
-                      <option value="Lainnya">Lainnya</option>
-                    </select>
-                  </div>
-                  <div class="field">
-                    <label for="prevMetode">Metode Bayar</label>
-                    <input type="text" id="prevMetode" placeholder="Tunai, GoPay, BCA..." required />
-                  </div>
-                  <div class="preview-actions">
-                    <button type="submit" class="btn btn-success">Konfirmasi &amp; Simpan</button>
+                  <form id="aiConfirmForm" class="preview-grid">
+                    <div class="field">
+                      <label for="prevTanggal">Tanggal</label>
+                      <input type="date" id="prevTanggal" required />
+                    </div>
+                    <div class="field">
+                      <label for="prevTipe">Tipe</label>
+                      <select id="prevTipe" required>
+                        <option value="pengeluaran">Pengeluaran</option>
+                        <option value="pemasukan">Pemasukan</option>
+                      </select>
+                    </div>
+                    <div class="field field-wide">
+                      <label for="prevDeskripsi">Deskripsi</label>
+                      <input type="text" id="prevDeskripsi" required />
+                    </div>
+                    <div class="field">
+                      <label for="prevNominal">Nominal (Rp)</label>
+                      <input type="number" id="prevNominal" min="1" step="1" required />
+                    </div>
+                    <div class="field">
+                      <label for="prevKategori">Kategori</label>
+                      <select id="prevKategori" required>
+                        <option value="Makanan & Minuman">Makanan &amp; Minuman</option>
+                        <option value="Transportasi">Transportasi</option>
+                        <option value="Kuliah/Pendidikan">Kuliah/Pendidikan</option>
+                        <option value="Hiburan">Hiburan</option>
+                        <option value="Utilitas">Utilitas</option>
+                        <option value="Pendapatan">Pendapatan</option>
+                        <option value="Lainnya">Lainnya</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="prevMetode">Metode Bayar</label>
+                      <input type="text" id="prevMetode" placeholder="Tunai, GoPay, BCA..." required />
+                    </div>
+                    <div class="preview-actions">
+                      <button type="submit" class="btn btn-success">Konfirmasi &amp; Simpan</button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+
+              <!-- Panel Input Manual -->
+              <div id="panelInputManual" class="input-mode-panel hidden">
+                <form id="manualForm" class="manual-form">
+                  <div class="manual-grid">
+                    <div class="field">
+                      <label for="manTanggal">Tanggal</label>
+                      <input type="date" id="manTanggal" required />
+                    </div>
+                    <div class="field">
+                      <label for="manTipe">Tipe</label>
+                      <select id="manTipe" required>
+                        <option value="pengeluaran">Pengeluaran</option>
+                        <option value="pemasukan">Pemasukan</option>
+                      </select>
+                    </div>
+                    <div class="field field-wide">
+                      <label for="manDeskripsi">Deskripsi</label>
+                      <input type="text" id="manDeskripsi" placeholder="Contoh: Makan siang warteg" required />
+                    </div>
+                    <div class="field">
+                      <label for="manNominal">Nominal (Rp)</label>
+                      <input type="number" id="manNominal" min="1" step="1" placeholder="25000" required />
+                    </div>
+                    <div class="field">
+                      <label for="manKategori">Kategori</label>
+                      <select id="manKategori" required>
+                        <option value="Makanan & Minuman">Makanan &amp; Minuman</option>
+                        <option value="Transportasi">Transportasi</option>
+                        <option value="Kuliah/Pendidikan">Kuliah/Pendidikan</option>
+                        <option value="Hiburan">Hiburan</option>
+                        <option value="Utilitas">Utilitas</option>
+                        <option value="Pendapatan">Pendapatan</option>
+                        <option value="Lainnya">Lainnya</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="manMetode">Metode Bayar</label>
+                      <input type="text" id="manMetode" placeholder="Tunai / QRIS / BCA" required />
+                    </div>
+                    <div class="manual-submit">
+                      <button type="submit" class="btn btn-primary">Tambah Transaksi</button>
+                    </div>
                   </div>
                 </form>
               </div>
-            </div>
+            </article>
 
-            <!-- Panel Input Manual -->
-            <div id="panelInputManual" class="input-mode-panel hidden">
-              <form id="manualForm" class="manual-form">
-                <div class="manual-grid">
-                  <div class="field">
-                    <label for="manTanggal">Tanggal</label>
-                    <input type="date" id="manTanggal" required />
-                  </div>
-                  <div class="field">
-                    <label for="manTipe">Tipe</label>
-                    <select id="manTipe" required>
-                      <option value="pengeluaran">Pengeluaran</option>
-                      <option value="pemasukan">Pemasukan</option>
-                    </select>
-                  </div>
-                  <div class="field field-wide">
-                    <label for="manDeskripsi">Deskripsi</label>
-                    <input type="text" id="manDeskripsi" placeholder="Contoh: Makan siang warteg" required />
-                  </div>
-                  <div class="field">
-                    <label for="manNominal">Nominal (Rp)</label>
-                    <input type="number" id="manNominal" min="1" step="1" placeholder="25000" required />
-                  </div>
-                  <div class="field">
-                    <label for="manKategori">Kategori</label>
-                    <select id="manKategori" required>
-                      <option value="Makanan & Minuman">Makanan &amp; Minuman</option>
-                      <option value="Transportasi">Transportasi</option>
-                      <option value="Kuliah/Pendidikan">Kuliah/Pendidikan</option>
-                      <option value="Hiburan">Hiburan</option>
-                      <option value="Utilitas">Utilitas</option>
-                      <option value="Pendapatan">Pendapatan</option>
-                      <option value="Lainnya">Lainnya</option>
-                    </select>
-                  </div>
-                  <div class="field">
-                    <label for="manMetode">Metode Bayar</label>
-                    <input type="text" id="manMetode" placeholder="Tunai / QRIS / BCA" required />
-                  </div>
-                  <div class="manual-submit">
-                    <button type="submit" class="btn btn-primary">Tambah Transaksi</button>
-                  </div>
+            <!-- Analisis Pengeluaran AI (Bulan Ini) -->
+            <article class="panel analysis-panel">
+              <div class="panel-header">
+                <div class="panel-title-wrap">
+                  <span class="ai-pill">🤖 Analisis AI</span>
+                  <h2 class="section-headline">ANALISIS PENGELUARAN AI</h2>
                 </div>
-              </form>
-            </div>
-          </article>
-
-          <!-- Analisis Pengeluaran AI (Bulan Ini) -->
-          <article class="panel analysis-panel">
-            <div class="panel-header">
-              <div class="panel-title-wrap">
-                <span class="ai-pill">🤖 Analisis AI</span>
-                <h2>Analisis Pengeluaran AI (Bulan Ini)</h2>
-              </div>
-            </div>
-
-            <div class="assistant-controls">
-              <div class="range-group" role="radiogroup" aria-label="Rentang Data Analisis">
-                <label class="range-pill">
-                  <input type="radio" name="analysisRange" value="month" checked />
-                  <span>Bulan Ini</span>
-                </label>
-                <label class="range-pill">
-                  <input type="radio" name="analysisRange" value="all" />
-                  <span>Semua Transaksi</span>
-                </label>
               </div>
 
-              <button type="button" class="btn btn-primary" id="btnRunAnalysis">
-                <span class="btn-text">Analisis AI</span>
-                <span class="spinner hidden" id="analysisSpinner" aria-hidden="true"></span>
-              </button>
-            </div>
-
-            <div id="analysisResult" class="ai-result-card hidden" aria-live="polite"></div>
-          </article>
-
-          <!-- Riwayat Transaksi Lengkap -->
-          <article class="panel history-panel">
-            <div class="history-header">
-              <div>
-                <h2>Riwayat Transaksi</h2>
-                <p class="panel-subtitle" id="filteredCountText">Menampilkan semua transaksi</p>
-              </div>
-
-              <div class="filter-bar">
-                <div class="search-box">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="11" cy="11" r="8" />
-                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                  </svg>
-                  <input type="search" id="searchInput" placeholder="Cari deskripsi atau metode..." />
+              <div class="assistant-controls">
+                <div class="range-group" role="radiogroup" aria-label="Rentang Data Analisis">
+                  <label class="range-pill">
+                    <input type="radio" name="analysisRange" value="month" checked />
+                    <span>Bulan Ini</span>
+                  </label>
+                  <label class="range-pill">
+                    <input type="radio" name="analysisRange" value="all" />
+                    <span>Semua Transaksi</span>
+                  </label>
                 </div>
 
-                <select id="filterKategori" aria-label="Filter Kategori">
-                  <option value="all">Semua Kategori</option>
-                  <option value="Makanan & Minuman">Makanan &amp; Minuman</option>
-                  <option value="Transportasi">Transportasi</option>
-                  <option value="Kuliah/Pendidikan">Kuliah/Pendidikan</option>
-                  <option value="Hiburan">Hiburan</option>
-                  <option value="Utilitas">Utilitas</option>
-                  <option value="Pendapatan">Pendapatan</option>
-                  <option value="Lainnya">Lainnya</option>
-                </select>
-
-                <select id="filterTipe" aria-label="Filter Tipe">
-                  <option value="all">Semua Tipe</option>
-                  <option value="pemasukan">Pemasukan</option>
-                  <option value="pengeluaran">Pengeluaran</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="history-list-wrap">
-              <div id="txHistoryList" class="tx-history-list"></div>
-              <div id="emptyState" class="empty-state hidden">
-                <p>Belum ada transaksi yang tercatat.</p>
-                <span>Gunakan AI Quick Input atau Input Manual di atas untuk mulai mencatat keuanganmu.</span>
-              </div>
-            </div>
-          </article>
-        </section>
-
-        <!-- ==================== HALAMAN 3: CEK PEMBELIAN AI ==================== -->
-        <section id="pageAffordability" class="spa-page hidden" aria-label="Halaman Cek Pembelian AI">
-          <article class="panel afford-hero-panel chidori-corner">
-            <div class="panel-header">
-              <div class="panel-title-wrap">
-                <span class="ai-pill">⚡ Cek Worth It / Terjangkau</span>
-                <h2>Cek Kemampuan Beli AI</h2>
-              </div>
-            </div>
-            <p class="afford-lead">
-              Masukkan rencana pembelianmu. Kakashi AI akan menilai kelayakannya berdasarkan saldo bersih, arus kas bulan ini, dan 3 kategori pengeluaran terbesarmu.
-            </p>
-
-            <form id="affordForm" class="afford-grid">
-              <div class="field field-wide">
-                <label for="affordItemName">Nama Barang / Rencana Pembelian</label>
-                <input
-                  type="text"
-                  id="affordItemName"
-                  placeholder="Contoh: Sepatu lari baru atau Upgrade RAM 16GB"
-                  required
-                />
-              </div>
-              <div class="field">
-                <label for="affordItemPrice">Harga (Rp)</label>
-                <input
-                  type="number"
-                  id="affordItemPrice"
-                  min="1"
-                  step="1"
-                  placeholder="350000"
-                  required
-                />
-              </div>
-              <div class="field">
-                <label for="affordPriority">Sifat Pembelian (Opsional)</label>
-                <select id="affordPriority">
-                  <option value="">Tidak ditentukan</option>
-                  <option value="Kebutuhan">Kebutuhan</option>
-                  <option value="Keinginan">Keinginan</option>
-                </select>
-              </div>
-              <div class="afford-submit">
-                <button type="submit" class="btn btn-primary" id="btnRunAfford">
-                  <span class="btn-text">Cek Apakah Terjangkau?</span>
-                  <span class="spinner hidden" id="affordSpinner" aria-hidden="true"></span>
+                <button type="button" class="btn btn-primary" id="btnRunAnalysis">
+                  <span class="btn-text">Analisis AI</span>
+                  <span class="spinner hidden" id="analysisSpinner" aria-hidden="true"></span>
                 </button>
               </div>
-            </form>
 
-            <div id="affordResult" class="ai-result-card afford-result-featured hidden" aria-live="polite"></div>
-          </article>
-        </section>
-      </main>
+              <div id="analysisResult" class="ai-result-card hidden" aria-live="polite"></div>
+            </article>
+
+            <!-- Riwayat Transaksi Lengkap -->
+            <article class="panel history-panel">
+              <div class="history-header">
+                <div>
+                  <h2 class="section-headline">RIWAYAT TRANSAKSI</h2>
+                  <p class="panel-subtitle" id="filteredCountText">Menampilkan semua transaksi</p>
+                </div>
+
+                <div class="filter-bar">
+                  <div class="search-box">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="11" cy="11" r="8" />
+                      <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                    </svg>
+                    <input type="search" id="searchInput" placeholder="Cari deskripsi atau metode..." />
+                  </div>
+
+                  <select id="filterKategori" aria-label="Filter Kategori">
+                    <option value="all">Semua Kategori</option>
+                    <option value="Makanan & Minuman">Makanan &amp; Minuman</option>
+                    <option value="Transportasi">Transportasi</option>
+                    <option value="Kuliah/Pendidikan">Kuliah/Pendidikan</option>
+                    <option value="Hiburan">Hiburan</option>
+                    <option value="Utilitas">Utilitas</option>
+                    <option value="Pendapatan">Pendapatan</option>
+                    <option value="Lainnya">Lainnya</option>
+                  </select>
+
+                  <select id="filterTipe" aria-label="Filter Tipe">
+                    <option value="all">Semua Tipe</option>
+                    <option value="pemasukan">Pemasukan</option>
+                    <option value="pengeluaran">Pengeluaran</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="history-list-wrap">
+                <div id="txHistoryList" class="tx-history-list"></div>
+                <div id="emptyState" class="empty-state hidden">
+                  <p>Belum ada transaksi yang tercatat.</p>
+                  <span>Gunakan AI Quick Input atau Input Manual di atas untuk mulai mencatat keuanganmu.</span>
+                </div>
+              </div>
+            </article>
+          </section>
+
+          <!-- ==================== HALAMAN 3: CEK PEMBELIAN AI ==================== -->
+          <section id="pageAffordability" class="spa-page hidden" aria-label="Halaman Cek Pembelian AI">
+            <article class="panel afford-hero-panel chidori-corner">
+              <div class="panel-header">
+                <div class="panel-title-wrap">
+                  <span class="ai-pill">⚡ Cek Worth It / Terjangkau</span>
+                  <h2 class="section-headline">CEK KEMAMPUAN BELI AI</h2>
+                </div>
+              </div>
+              <p class="afford-lead">
+                Masukkan rencana pembelianmu. Kakashi AI akan menilai kelayakannya berdasarkan saldo bersih, arus kas bulan ini, dan 3 kategori pengeluaran terbesarmu.
+              </p>
+
+              <form id="affordForm" class="afford-grid">
+                <div class="field field-wide">
+                  <label for="affordItemName">Nama Barang / Rencana Pembelian</label>
+                  <input
+                    type="text"
+                    id="affordItemName"
+                    placeholder="Contoh: Sepatu lari baru atau Upgrade RAM 16GB"
+                    required
+                  />
+                </div>
+                <div class="field">
+                  <label for="affordItemPrice">Harga (Rp)</label>
+                  <input
+                    type="number"
+                    id="affordItemPrice"
+                    min="1"
+                    step="1"
+                    placeholder="350000"
+                    required
+                  />
+                </div>
+                <div class="field">
+                  <label for="affordPriority">Sifat Pembelian (Opsional)</label>
+                  <select id="affordPriority">
+                    <option value="">Tidak ditentukan</option>
+                    <option value="Kebutuhan">Kebutuhan</option>
+                    <option value="Keinginan">Keinginan</option>
+                  </select>
+                </div>
+                <div class="afford-submit">
+                  <button type="submit" class="btn btn-primary" id="btnRunAfford">
+                    <span class="btn-text">Cek Apakah Terjangkau?</span>
+                    <span class="spinner hidden" id="affordSpinner" aria-hidden="true"></span>
+                  </button>
+                </div>
+              </form>
+
+              <div id="affordResult" class="ai-result-card afford-result-featured hidden" aria-live="polite"></div>
+            </article>
+          </section>
+        </main>
+      </div>
     </div>
   </div>
 
-  <!-- Mobile Floating + Transaksi CTA -->
-  <button type="button" class="fab-add-tx" id="fabAddTx" title="Tambah Transaksi Baru" aria-label="Tambah Transaksi Baru">
-    + Transaksi
-  </button>
-
-  <!-- Mobile Bottom Navigation Bar -->
+  <!-- Mobile Bottom Navigation Bar (4 Tabs) -->
   <nav class="bottom-nav" aria-label="Navigasi Mobile">
     <button type="button" class="bottom-nav-item active" data-page="home" id="navBotHome">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -567,8 +614,10 @@
 
     <button type="button" class="bottom-nav-item" data-page="transactions" id="navBotTx">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="2" y="5" width="20" height="14" rx="2" />
-        <line x1="2" y1="10" x2="22" y2="10" />
+        <polyline points="17 1 21 5 17 9" />
+        <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+        <polyline points="7 23 3 19 7 15" />
+        <path d="M21 13v2a4 4 0 0 1-4 4H3" />
       </svg>
       <span>Transaksi</span>
     </button>
@@ -577,7 +626,15 @@
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
       </svg>
-      <span>Cek Beli</span>
+      <span>Cek Beli AI</span>
+    </button>
+
+    <button type="button" class="bottom-nav-item" id="navBotSettings">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3" />
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+      </svg>
+      <span>Settings</span>
     </button>
   </nav>
 
@@ -599,12 +656,7 @@
         <div class="field">
           <label for="inputApiKey">Gemini API Key</label>
           <div class="password-wrap">
-            <input
-              type="password"
-              id="inputApiKey"
-              placeholder="AIzaSy..."
-              autocomplete="off"
-            />
+            <input type="password" id="inputApiKey" placeholder="AIzaSy..." autocomplete="off" />
             <button type="button" class="btn btn-ghost btn-sm" id="btnToggleKeyVis">Lihat</button>
           </div>
         </div>
@@ -652,38 +704,6 @@
     </div>
   </div>
 
-  <!-- Center Screen Chidori Success Popup -->
-  <div id="chidoriPopup" class="chidori-popup-backdrop hidden" role="status" aria-live="polite">
-    <div class="chidori-screen-vignette" aria-hidden="true"></div>
-    <div class="chidori-popup-card">
-      <div class="chidori-lightning-flash" aria-hidden="true"></div>
-      <div class="chidori-popup-stage">
-        <svg class="chidori-radial-bolts" viewBox="0 0 320 320" aria-hidden="true">
-          <!-- 360-degree radial zigzag lightning bolts -->
-          <path class="bolt-branch bolt-cyan" d="M160 160 L152 115 L170 94 L156 54 L166 18" />
-          <path class="bolt-branch bolt-white" d="M160 160 L195 124 L184 96 L225 65 L248 28" />
-          <path class="bolt-branch bolt-blue" d="M160 160 L208 148 L228 164 L274 146 L308 158" />
-          <path class="bolt-branch bolt-cyan" d="M160 160 L198 194 L224 188 L258 228 L292 258" />
-          <path class="bolt-branch bolt-white" d="M160 160 L166 208 L150 232 L168 272 L154 306" />
-          <path class="bolt-branch bolt-blue" d="M160 160 L122 196 L132 224 L94 256 L68 292" />
-          <path class="bolt-branch bolt-cyan" d="M160 160 L110 172 L92 154 L48 170 L14 156" />
-          <path class="bolt-branch bolt-white" d="M160 160 L120 126 L94 134 L62 94 L28 62" />
-          <!-- Secondary side branches -->
-          <path class="bolt-branch bolt-sub" d="M184 96 L216 86 L236 98" />
-          <path class="bolt-branch bolt-sub" d="M132 224 L100 222 L80 236" />
-          <path class="bolt-branch bolt-sub" d="M228 164 L250 184 L276 182" />
-          <path class="bolt-branch bolt-sub" d="M92 154 L70 132 L46 134" />
-        </svg>
-        <div id="chidoriBurstParticles" class="chidori-burst-particles" aria-hidden="true"></div>
-        <div class="chidori-avatar-ring">
-          <img src="images.jpg" alt="Kakashi Hatake Jempol" class="chidori-popup-img" />
-        </div>
-      </div>
-      <div class="chidori-popup-title" id="chidoriPopupTitle">⚡ Berhasil! +10 EXP</div>
-      <div class="chidori-popup-sub" id="chidoriPopupSub">Transaksi dicatat</div>
-    </div>
-  </div>
-
   <!-- Modal Atur Budget Kategori -->
   <div id="budgetModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="budgetModalTitle">
     <div class="modal-card">
@@ -727,9 +747,39 @@
     </div>
   </div>
 
+  <!-- Center Screen Chidori Success Popup (Kakashi Jempol + 360° Petir) -->
+  <div id="chidoriPopup" class="chidori-popup-backdrop hidden" role="status" aria-live="polite">
+    <div class="chidori-screen-vignette" aria-hidden="true"></div>
+    <div class="chidori-popup-card">
+      <div class="chidori-lightning-flash" aria-hidden="true"></div>
+      <div class="chidori-popup-stage">
+        <svg class="chidori-radial-bolts" viewBox="0 0 320 320" aria-hidden="true">
+          <path class="bolt-branch bolt-cyan" d="M160 160 L152 115 L170 94 L156 54 L166 18" />
+          <path class="bolt-branch bolt-white" d="M160 160 L195 124 L184 96 L225 65 L248 28" />
+          <path class="bolt-branch bolt-blue" d="M160 160 L208 148 L228 164 L274 146 L308 158" />
+          <path class="bolt-branch bolt-cyan" d="M160 160 L198 194 L224 188 L258 228 L292 258" />
+          <path class="bolt-branch bolt-white" d="M160 160 L166 208 L150 232 L168 272 L154 306" />
+          <path class="bolt-branch bolt-blue" d="M160 160 L122 196 L132 224 L94 256 L68 292" />
+          <path class="bolt-branch bolt-cyan" d="M160 160 L110 172 L92 154 L48 170 L14 156" />
+          <path class="bolt-branch bolt-white" d="M160 160 L120 126 L94 134 L62 94 L28 62" />
+          <path class="bolt-branch bolt-sub" d="M184 96 L216 86 L236 98" />
+          <path class="bolt-branch bolt-sub" d="M132 224 L100 222 L80 236" />
+          <path class="bolt-branch bolt-sub" d="M228 164 L250 184 L276 182" />
+          <path class="bolt-branch bolt-sub" d="M92 154 L70 132 L46 134" />
+        </svg>
+        <div id="chidoriBurstParticles" class="chidori-burst-particles" aria-hidden="true"></div>
+        <div class="chidori-avatar-ring">
+          <img src="images.jpg" alt="Kakashi Hatake Jempol" class="chidori-popup-img" />
+        </div>
+      </div>
+      <div class="chidori-popup-title" id="chidoriPopupTitle">⚡ Berhasil! +10 EXP</div>
+      <div class="chidori-popup-sub" id="chidoriPopupSub">Transaksi dicatat</div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
-  <script src="app.js?v=3"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>
